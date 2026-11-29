@@ -1,7 +1,7 @@
 # Decisions
 
 Durable architectural and technical decisions for PocketSlicer, numbered `D<n>`, newest at the bottom.
-Entries are never renumbered or rewritten; superseded ones are marked. Cite them in code as `D<n>`.
+Entries are never renumbered or rewritten; superseded ones are marked. A `TBD` placeholder may be filled in once, noting the date. Cite them in code as `D<n>`.
 Work state lives in Heph, not here. Facts and sources behind these decisions:
 [`docs/research/`](docs/research/). Risks: [`docs/RISKS.md`](docs/RISKS.md).
 
@@ -10,15 +10,19 @@ Work state lives in Heph, not here. Facts and sources behind these decisions:
 ## D1 — Project bootstrap (2026-11-29)
 
 Decision: Start PocketSlicer as a Python project; repository public; work state tracked in Heph, decisions in this file.
-Why: Created with the Heph new-project skill.
+
+Why: The handoff suggests a Python + FastAPI backend around a CLI subprocess; the repo is public because the code is published under AGPL-3.0 (D4) and images are built by public CI (D7). Created with the Heph new-project skill.
+
 Alternatives rejected:
 
-- Node.js / TypeScript backend: the handoff suggests Python + FastAPI, a thin wrapper around a CLI subprocess.
+- Node.js / TypeScript backend: the handoff suggests Python + FastAPI, a thin wrapper around a CLI subprocess. (Filled in 2026-11-29; was `TBD`.)
 
 ## D2 — Approach: PrusaSlicer CLI in a container, driven by a mobile web app (2026-11-29)
 
 Decision: Run the PrusaSlicer **console (CLI)** build in a Docker container. A web app uploads models, picks profiles, runs the CLI as a background job and sends the G-code to Klipper through the Moonraker API. Backend and frontend talk only over a REST API, and the frontend is a folder of static files that can be replaced. Interactive GUI tools (support/seam painting, modifiers, advanced cut, variable layer height) are out of scope. Manual object placement is postponed; early prototypes use the CLI auto-arrange. Details: [`docs/HANDOFF.md`](docs/HANDOFF.md), sections "Soluzione scelta" and "Decisioni prese".
+
 Why: The user wants to slice from a phone, self-hosted, without streaming a remote desktop.
+
 Alternatives rejected:
 
 - Remote desktop containers (Selkies, noVNC, Kasm): the user does not want desktop streaming, and they are awkward on a phone.
@@ -31,7 +35,9 @@ Alternatives rejected:
 ## D3 — Engine: PrusaSlicer `version_2.9.7`, console, static, pinned (2026-11-29)
 
 Decision: Build PrusaSlicer from source at tag `version_2.9.7` with `-DSLIC3R_GUI=no -DSLIC3R_STATIC=ON -DCMAKE_BUILD_TYPE=Release`, using Prusa's `deps/` script, in a multi-stage Dockerfile. The version is pinned; the user decides upgrades by hand.
+
 Why: The static build with Prusa's deps is the only Linux build Prusa supports. The 3.0 master cannot be built without the GUI yet ("Non-GUI build is not supported yet") and changes `--load` to JSON only ([`docs/TECH_NOTES.md`](docs/TECH_NOTES.md) §4).
+
 Alternatives rejected:
 
 - Debian `prusa-slicer` package: lags behind releases and uses distro libs, which Prusa does not support.
@@ -40,8 +46,10 @@ Alternatives rejected:
 
 ## D4 — License: AGPL-3.0 (2026-11-29)
 
-Decision: All PocketSlicer code (backend, frontend, Dockerfiles, scripts) is licensed **AGPL-3.0**. This deviates from the owner's default of MIT for public repos.
+Decision: All PocketSlicer code (backend, frontend, Dockerfiles, scripts) is licensed **AGPL-3.0** (version qualifier `-only` / `-or-later`: TBD, owner decision; PrusaSlicer's source headers say "AGPLv3 or higher"). This deviates from the owner's default of MIT for public repos.
+
 Why: PrusaSlicer is AGPL-3.0 (verified on tag `version_2.9.7`, 2026-11-29). With the same license we may reuse or adapt PrusaSlicer code and could link `libslic3r` later, and nobody can turn the project into a closed hosted service. Obligations for the PrusaSlicer binary are the same under either license. Analysis: [`docs/research/2026-11-29-session-research.md`](docs/research/2026-11-29-session-research.md) §5. This is our interpretation, not legal advice.
+
 Alternatives rejected:
 
 - MIT: possible as long as PrusaSlicer stays a separate process, but it forbids copying PrusaSlicer code and allows closed SaaS forks.
@@ -49,7 +57,9 @@ Alternatives rejected:
 ## D5 — Two images: `engine` and `app`; local test builds reuse the engine (2026-11-29)
 
 Decision: `engine` holds only the PrusaSlicer binary, `resources/` and the AGPL text. It is slow to build and is rebuilt only when the PrusaSlicer version or build flags change. `app` (backend + frontend) starts `FROM ${ENGINE_IMAGE}` and is fast to build. On the test VM, Claude builds `app` test images locally on top of an engine image loaded with `docker load`, with no PrusaSlicer compilation there.
-Why: Compilation takes hours (estimate) and the test VM is small (about 8 GB RAM). App changes should take seconds or minutes.
+
+Why: Compilation takes 30 min to 2+ h (estimate, to measure in P1) and the test VM is small (about 8 GB RAM). App changes should take seconds or minutes.
+
 Alternatives rejected:
 
 - Single Dockerfile with every stage: every app change would rebuild or need the whole toolchain cache.
@@ -58,7 +68,9 @@ Alternatives rejected:
 ## D6 — Engine test builds run on the Debian production server (2026-11-29)
 
 Decision: Every engine build used for **tests** (2.9.7 now, 3.x in future) is built by the owner on the Debian 13 x86 production server with Docker, with `JOBS=3` as a starting value, then transferred to the test VM with `docker save` | gzip → copy → `docker load`. This deviates from the owner's rule "the server never builds". The deviation covers engine test builds only. The production server still only pulls published images to run them.
+
 Why: The test VM has too little RAM for a fast build. CI round trips are too slow for iterating during feasibility. The production server has the most spare capacity (about 10 GB RAM free, an estimate).
+
 Alternatives rejected:
 
 - Build on the test VM: about 8 GB RAM means a slow `-j2` build, and WSL2 limits memory.
@@ -67,7 +79,9 @@ Alternatives rejected:
 ## D7 — Public images: GitHub Actions, manual trigger only (2026-11-29)
 
 Decision: Public images are built only by GitHub Actions with `workflow_dispatch`. There are no builds on push. Each run publishes the image on GHCR and creates a GitHub Release, using the owner's CalVer scheme with a git tag and a list of commits since the previous release.
+
 Why: Each public image should match a public commit, which also serves as AGPL Corresponding Source evidence. The owner does not want a build on every push. Standard runners are free and unlimited on public repos (verified 2026-11-29).
+
 Alternatives rejected:
 
 - Build on every push: wastes hours of CI and creates noise.
@@ -81,7 +95,9 @@ Decision: A GitHub Release contains:
 - **one tarball with the sources** (not compiled) of PrusaSlicer and of the static deps, as downloaded by the build.
 
 There are no binary tarballs. The compiled PrusaSlicer is distributed only inside the GHCR image. The image ships the AGPL text, and the UI will link to the source.
-Why: Publishing the image counts as distributing object code (AGPL §6). §6(d) lets source sit on another server only if we *ensure* it stays available, which we cannot guarantee for upstream URLs. The owner wants to release as little as possible. Tarball size will be measured in P1.
+
+Why: Publishing the image counts as distributing object code (AGPL §6; our interpretation, see D4 and R5). §6(d) lets source sit on another server only if we *ensure* it stays available, which we cannot guarantee for upstream URLs. The owner wants to release as little as possible. Tarball size will be measured in P1.
+
 Alternatives rejected:
 
 - Binary tarball in releases: not needed. The owner does not want it.
@@ -91,7 +107,9 @@ Alternatives rejected:
 ## D9 — Architectures: amd64 + arm64, native CI builds (2026-11-29)
 
 Decision: Public images are multi-arch, amd64 + arm64. Each architecture is built natively on its own runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) and they are merged into one manifest. Test builds are amd64 only, because both hosts are x86. arm64 is smoke-tested in CI.
+
 Why: This is the owner's multi-arch rule. Native arm64 runners are free on public repos (verified 2026-11-29). The 14 GB runner disk is the main risk: free the disk first and measure in P3.
+
 Alternatives rejected:
 
 - arm64 under QEMU on an x64 runner: likely far beyond the 6 h job limit (estimate).
@@ -99,8 +117,10 @@ Alternatives rejected:
 
 ## D10 — No authentication in early prototypes; LAN/VPN only (2026-11-29)
 
-Decision: Prototypes P2–P5 have no authentication. The app must be reachable only on the LAN or behind a VPN (for example Tailscale or WireGuard). Revisit at the start of P6 (Prototype 4), and in any case before telling anyone else to deploy a public image. This deviates from the owner's rule "always verify auth in the app".
+Decision: Prototypes P2–P5 have no authentication. The app must be reachable only on the LAN or behind a VPN (for example Tailscale or WireGuard). Revisit at the start of P6 (Prototype 4). Public images released before then (from P3) carry a LAN/VPN-only warning in the README and release notes. This deviates from the owner's rule "always verify auth in the app".
+
 Why: The owner's choice, to keep the first prototypes minimal.
+
 Alternatives rejected:
 
 - Static token from an environment variable from P2: cheap, but the owner preferred to postpone it.
@@ -108,7 +128,9 @@ Alternatives rejected:
 ## D11 — Name: PocketSlicer; no "Prusa" in name or logo (2026-11-29)
 
 Decision: The project is called **PocketSlicer**. "Prusa" never appears in the name, logo or branding. Mentions are descriptive only ("uses the PrusaSlicer engine"), and we state that we are not affiliated with Prusa Research.
+
 Why: "Prusa" and "PrusaSlicer" are trademarks of Prusa Research. Their trademark policy was not checked (2026-11-29).
+
 Alternatives rejected:
 
 - Names containing "Prusa" (for example "PrusaSlicer Web"): trademark risk, and they would suggest endorsement.
@@ -116,7 +138,9 @@ Alternatives rejected:
 ## D12 — PrusaSlicer stays a separate process behind the CLI (2026-11-29)
 
 Decision: The backend calls PrusaSlicer only as a subprocess through its CLI, behind one engine interface (one adapter per slicer engine). Do not break: do not link `libslic3r` or vendor PrusaSlicer code without a new decision entry. AGPL-3.0 (D4) allows it, but it changes the build, the release contents and the upgrade path.
+
 Why: A clean boundary keeps upgrades (3.x, D3) to an adapter change and keeps the engine image independent (D5). It also avoids vendor lock-in.
+
 Alternatives rejected:
 
 - Python or C++ bindings to `libslic3r`: tight coupling to a moving internal API.

@@ -13,8 +13,9 @@ Re-check anything here before relying on it after a few months: versions, runner
 |---|---|
 | `LICENSE` on tag `version_2.9.7` is "GNU AFFERO GENERAL PUBLIC LICENSE, Version 3, 19 November 2007" | https://raw.githubusercontent.com/prusa3d/PrusaSlicer/version_2.9.7/LICENSE |
 | README: "PrusaSlicer is licensed under the GNU Affero General Public License, version 3." It is based on Slic3r by Alessandro Ranellucci | https://raw.githubusercontent.com/prusa3d/PrusaSlicer/version_2.9.7/README.md |
+| Source file headers say "PrusaSlicer is released under the terms of the AGPLv3 or higher" (e.g. `src/libslic3r/Print.cpp` line 21) | https://raw.githubusercontent.com/prusa3d/PrusaSlicer/version_2.9.7/src/libslic3r/Print.cpp |
 
-The README says "version 3" without "or later".
+The README says only "version 3", but the file headers say "AGPLv3 or higher": PrusaSlicer is effectively `AGPL-3.0-or-later`.
 
 ## 2. PrusaSlicer 2.9.7 `deps/` packages (verified 2026-11-29)
 
@@ -112,5 +113,5 @@ PrusaSlicer engine" (D11).
 |---|---|---|
 | deps + slicer build time | from 30 min to more than 1–2 h | TECH_NOTES, not measured |
 | RAM per compile job | 1.5–2 GB | TECH_NOTES, not official |
-| Static binary + `resources/` size | maybe more than 100 MB | guess. It matters because git rejects files over 100 MB, which is why no binaries go in git |
-| Source tarball (PrusaSlicer + deps) | unknown | measure in P1 |
+| Static binary + `resources/` size | maybe more than 100 MB | guess. It matters because GitHub rejects files over 100 MB, which is why no binaries go in the GitHub repo (GitHub, not git, rejects them) |
+| Source tarball (PrusaSlicer + deps) | unknown | measure in P1. Must fit the GitHub Release asset limit, believed to be 2 GB per file (from memory, not checked) |

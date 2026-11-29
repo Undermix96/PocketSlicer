@@ -1,10 +1,10 @@
 # PocketSlicer
 
-> **Work in progress.** Nothing usable yet: the engine build is being validated (phase P1).
+> **Work in progress.** Nothing usable yet.
 
 A self-hosted, mobile-first web slicer. Upload STL/3MF files from your phone, pick a profile, slice, and send the G-code to a Klipper printer via Moonraker. Under the hood it runs the console (CLI) build of the PrusaSlicer engine in Docker. There is no remote desktop and no cloud.
 
-PocketSlicer is an independent project. It is **not affiliated with or endorsed by Prusa Research**. "PrusaSlicer" is a trademark of Prusa Research and is used here only to name the engine.
+PocketSlicer is an independent project. It is **not affiliated with or endorsed by Prusa Research**. "PrusaSlicer" and "Prusa" belong to their respective owner and are used here only to name the engine.
 
 ## Privacy
 
@@ -33,6 +33,8 @@ TBD (available after P2).
 | --- | --- |
 | `docs/` | Handoff, technical notes, research log, risk register |
 | `DECISIONS.md` | Architectural decisions `D<n>` |
+| `CLAUDE.md` | Where project information lives, rules for AI-assisted work |
+| `LICENSE` | AGPL-3.0 text |
 
 ## Security
 
