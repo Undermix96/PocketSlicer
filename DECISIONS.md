@@ -78,7 +78,7 @@ Alternatives rejected:
 
 ## D7 — Public images: GitHub Actions, manual trigger only (2026-11-29)
 
-Decision: Public images are built only by GitHub Actions with `workflow_dispatch`. There are no builds on push. Each run publishes the image on GHCR and creates a GitHub Release, using the owner's CalVer scheme with a git tag and a list of commits since the previous release.
+Decision: Public images are built only by GitHub Actions with `workflow_dispatch`. There are no builds on push. Each run publishes the image on GHCR and creates a GitHub Release, using the owner's CalVer scheme with a git tag and a list of commits since the previous release. *(Versioning scheme superseded by D13, 2026-11-29.)*
 
 Why: Each public image should match a public commit, which also serves as AGPL Corresponding Source evidence. The owner does not want a build on every push. Standard runners are free and unlimited on public repos (verified 2026-11-29).
 
