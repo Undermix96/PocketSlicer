@@ -145,11 +145,12 @@ Alternatives rejected:
 
 - Python or C++ bindings to `libslic3r`: tight coupling to a moving internal API.
 
-## D13 — Image and release versioning: `YYYY-MM-DD-b<n>` with a global build counter (2026-11-29)
+## D13 — Image and release versioning: `YYYY.MM.DD-b<n>` with a global build counter (2026-11-29)
 
-Decision: Every published image and its GitHub Release are tagged `YYYY-MM-DD-b<n>`. The date is the UTC build date. `<n>` is an absolute build counter that keeps growing and never resets on a new day (for example `2026-12-03-b1`, `2026-12-03-b2`, `2026-12-10-b3`). The git tag has the same name. How the counter is stored and incremented, for example derived from the last release tag rather than the workflow run number, is decided in P3. Whether `latest` is also pushed is decided in P3 as well; the owner's default rule includes it.
+Decision: Every published image and its GitHub Release are tagged `YYYY.MM.DD-b<n>` (corrected the same day by the owner: dots, not dashes, in the date). The date is the UTC build date. `<n>` is an absolute build counter that keeps growing and never resets on a new day (for example `2026.12.03-b1`, `2026.12.03-b2`, `2026.12.10-b3`). The git tag has the same name. How the counter is stored and incremented, for example derived from the last release tag rather than the workflow run number, is decided in P3. Whether `latest` is also pushed is decided in P3 as well; the owner's default rule includes it.
 Why: This is the owner's choice. A global counter gives a single, strictly increasing build number across days. The date keeps tags readable.
 Alternatives rejected:
 
-- The owner's default CalVer `YYYY.MM.DD-b<N>`, with a counter that resets each day: the owner prefers dashes and a counter that never resets.
+- The owner's default CalVer `YYYY.MM.DD-b<N>` with a counter that resets each day: the owner prefers a counter that never resets.
+- `YYYY-MM-DD-b<n>` (dashes): first proposal, replaced by the owner with dots.
 - SemVer: no public API contract to version, and the engine version is already recorded in the release notes (D8).
