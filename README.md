@@ -31,6 +31,8 @@ TBD (available after P2).
 
 | Path | Contents |
 | --- | --- |
+| `engine/` | PrusaSlicer console engine image: Dockerfile, build guide, smoke test |
+| `scripts/` | Lint checks shared by CI and local runs, pre-commit secret scan |
 | `docs/` | Handoff, technical notes, research log, risk register |
 | `DECISIONS.md` | Architectural decisions `D<n>` |
 | `CLAUDE.md` | Where project information lives, rules for AI-assisted work |

@@ -1,0 +1,44 @@
+solid pyramid_15mm_invented
+  facet normal 0 0 -1
+    outer loop
+      vertex 0 0 0
+      vertex 15 15 0
+      vertex 15 0 0
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 0 0 0
+      vertex 0 15 0
+      vertex 15 15 0
+    endloop
+  endfacet
+  facet normal 0 -0.894427 0.447214
+    outer loop
+      vertex 0 0 0
+      vertex 15 0 0
+      vertex 7.5 7.5 15
+    endloop
+  endfacet
+  facet normal 0.894427 0 0.447214
+    outer loop
+      vertex 15 0 0
+      vertex 15 15 0
+      vertex 7.5 7.5 15
+    endloop
+  endfacet
+  facet normal 0 0.894427 0.447214
+    outer loop
+      vertex 15 15 0
+      vertex 0 15 0
+      vertex 7.5 7.5 15
+    endloop
+  endfacet
+  facet normal -0.894427 0 0.447214
+    outer loop
+      vertex 0 15 0
+      vertex 0 0 0
+      vertex 7.5 7.5 15
+    endloop
+  endfacet
+endsolid pyramid_15mm_invented

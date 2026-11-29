@@ -173,3 +173,13 @@ Alternatives rejected:
 - Postpone everything to P3: same gap, and P1 already adds shell scripts and Dockerfiles worth linting.
 - A `docker_image` hook that mounts the repo, including the `gitleaks-docker` hook shipped by gitleaks (which also runs an unpinned image): in a git worktree `.git` points outside the mount, gitleaks logs a git error and still exits 0, so the hook fails open (found by the independent review, 2026-11-29).
 - hadolint DL3008 (pin apt versions) enforced: Debian mirrors drop old versions, so pins break rebuilds; the base image is pinned by digest instead.
+
+## D15 — Engine without STEP import (no OCCT) (2026-11-29)
+
+Decision: The engine is built with `-DSLIC3R_ENABLE_FORMAT_STEP=OFF`, and OCCT is excluded from the deps bundle. Also excluded, because the console build does not use them: wxWidgets and OpenCSG (GUI only) and Catch2 (tests, with `-DSLIC3R_BUILD_TESTS=OFF`). The input formats are STL and 3MF, as in the handoff. STEP can come back only with a new decision.
+
+Why: OCCT is one of the heaviest dependencies to compile, and nobody asked for STEP. Leaving it out shortens the engine build on the shared Debian server (D6, R2) and makes the image and the sources tarball (D8) smaller. Owner's choice on 2026-11-29.
+
+Alternatives rejected:
+
+- Full build like Prusa's releases, with STEP: longer build and more RAM for a format that is not needed.
