@@ -20,10 +20,10 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 
 - PrusaSlicer is called only as a separate process through its CLI. Never link `libslic3r` or vendor PrusaSlicer code without a new decision (D12).
 - Never put "Prusa" in the project name, logo or branding. Mention it descriptively only (D11).
-- License is AGPL-3.0 (D4). Every image ships the AGPL text. Releases attach the PrusaSlicer + deps source tarball and no binaries (D8).
+- License is AGPL-3.0-or-later (D4). Every image ships the AGPL text. Releases attach the PrusaSlicer + deps source tarball and no binaries (D8).
 - PrusaSlicer stays pinned to `version_2.9.7` until the owner decides an upgrade (D3).
 - Engine test builds are run by the owner on the Debian server. Claude never compiles PrusaSlicer on the test VM: build `app` test images `FROM` the loaded engine image (D5, D6).
-- Public images come only from the manually triggered GitHub Actions workflow (D7), for amd64 + arm64 (D9).
+- Public images come only from the manually triggered GitHub Actions workflow (D7), for amd64 + arm64 (D9), tagged `YYYY-MM-DD-b<n>` with a global, never-resetting build counter (D13).
 - No auth until P6: LAN/VPN only (D10). Do not present the app as safe to expose.
 - Example profiles and models are invented and marked as such. The owner's real profiles go in the gitignored `private/` folder.
 

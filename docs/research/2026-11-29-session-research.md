@@ -71,7 +71,7 @@ Distributing the PrusaSlicer binary inside a public image:
 The network clause (§13) applies only to *modified* versions that users interact with remotely. We
 do not patch PrusaSlicer. A "Source" link in the UI is cheap and helps forks comply.
 
-| Topic | MIT (rejected) | AGPL-3.0 (chosen, D4) |
+| Topic | MIT (rejected) | AGPL-3.0-or-later (chosen, D4) |
 |---|---|---|
 | Obligations for the PrusaSlicer binary | Same | Same |
 | Copying or adapting PrusaSlicer code | Not allowed | Allowed |

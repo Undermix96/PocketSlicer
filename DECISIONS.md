@@ -46,7 +46,7 @@ Alternatives rejected:
 
 ## D4 — License: AGPL-3.0 (2026-11-29)
 
-Decision: All PocketSlicer code (backend, frontend, Dockerfiles, scripts) is licensed **AGPL-3.0** (version qualifier `-only` / `-or-later`: TBD, owner decision; PrusaSlicer's source headers say "AGPLv3 or higher"). This deviates from the owner's default of MIT for public repos.
+Decision: All PocketSlicer code (backend, frontend, Dockerfiles, scripts) is licensed **AGPL-3.0-or-later** (SPDX `AGPL-3.0-or-later`; qualifier filled in 2026-11-29, was `TBD`). This matches PrusaSlicer's source headers ("AGPLv3 or higher"). This deviates from the owner's default of MIT for public repos.
 
 Why: PrusaSlicer is AGPL-3.0 (verified on tag `version_2.9.7`, 2026-11-29). With the same license we may reuse or adapt PrusaSlicer code and could link `libslic3r` later, and nobody can turn the project into a closed hosted service. Obligations for the PrusaSlicer binary are the same under either license. Analysis: [`docs/research/2026-11-29-session-research.md`](docs/research/2026-11-29-session-research.md) §5. This is our interpretation, not legal advice.
 
@@ -144,3 +144,12 @@ Why: A clean boundary keeps upgrades (3.x, D3) to an adapter change and keeps th
 Alternatives rejected:
 
 - Python or C++ bindings to `libslic3r`: tight coupling to a moving internal API.
+
+## D13 — Image and release versioning: `YYYY-MM-DD-b<n>` with a global build counter (2026-11-29)
+
+Decision: Every published image and its GitHub Release are tagged `YYYY-MM-DD-b<n>`. The date is the UTC build date. `<n>` is an absolute build counter that keeps growing and never resets on a new day (for example `2026-12-03-b1`, `2026-12-03-b2`, `2026-12-10-b3`). The git tag has the same name. How the counter is stored and incremented, for example derived from the last release tag rather than the workflow run number, is decided in P3. Whether `latest` is also pushed is decided in P3 as well; the owner's default rule includes it.
+Why: This is the owner's choice. A global counter gives a single, strictly increasing build number across days. The date keeps tags readable.
+Alternatives rejected:
+
+- The owner's default CalVer `YYYY.MM.DD-b<N>`, with a counter that resets each day: the owner prefers dashes and a counter that never resets.
+- SemVer: no public API contract to version, and the engine version is already recorded in the release notes (D8).

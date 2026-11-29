@@ -50,6 +50,6 @@ There is **no authentication yet** (see D10). Run it only on your LAN or behind 
 
 ## License
 
-PocketSlicer is licensed under the [GNU Affero General Public License v3.0](LICENSE). Copyright (c) 2026 Undermix96.
+PocketSlicer is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). Copyright (c) 2026 Undermix96.
 
 The published Docker images also contain PrusaSlicer, which is AGPL-3.0 (Prusa Research, based on Slic3r by Alessandro Ranellucci), and its statically linked dependencies under their own licenses. The source for each image is the matching tag of this repo plus the source tarball attached to its GitHub Release (D8).
