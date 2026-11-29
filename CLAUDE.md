@@ -1,19 +1,32 @@
 # CLAUDE.md — PocketSlicer
 
-Self-hosted, mobile-first web slicer that drives the PrusaSlicer engine (console/CLI build) in Docker and sends G-code to Klipper via Moonraker.
+Self-hosted, mobile-first web slicer that drives the PrusaSlicer engine (2.9.7 console/CLI build) in Docker and sends G-code to Klipper via Moonraker.
 
-## Sources of truth
+## Where information lives
 
-| Doc                     | Contents                                     | Read                                           | Update                          |
-| ----------------------- | -------------------------------------------- | ---------------------------------------------- | ------------------------------- |
-| `DECISIONS.md`          | Architectural and technical decisions `D<n>` | Before changing a component                    | With each decision, same commit |
-| Heph project `pocketslicer` | Roadmap, next step, diary                    | At session start (injected by the heph plugin) | As work progresses              |
+| What | Where | Read | Update |
+| --- | --- | --- | --- |
+| Work state: roadmap (phases P0–P6, tasks), next step, diary, status, what to test, open questions, incidents | Heph project `pocketslicer` | At session start (heph plugin briefing) | As work progresses. Never in repo files |
+| Durable decisions (the "why"), `D<n>` | [`DECISIONS.md`](DECISIONS.md) | Before changing a component | With each decision, in the same commit |
+| Original handoff: goal, rejected alternatives, prototype plan, draft API (Italian, kept as is) | [`docs/HANDOFF.md`](docs/HANDOFF.md) | Before planning a phase | Never edited. Changes go to `DECISIONS.md` |
+| Original technical notes: build, CLI, Moonraker, 3.0 changes (Italian, kept as is) | [`docs/TECH_NOTES.md`](docs/TECH_NOTES.md) | Before engine, CLI or Moonraker work | Never edited. Measured results go to `docs/ENGINE.md` |
+| Research log: facts checked, their sources and dates | [`docs/research/`](docs/research/) (one file per session, `YYYY-MM-DD-<topic>.md`) | Before looking something up again | When you verify an external fact |
+| Risk register | [`docs/RISKS.md`](docs/RISKS.md) | Before planning a phase | When a risk appears, changes or is closed |
+| Engine build and measured CLI behaviour | `docs/ENGINE.md` (created in P1) | Before touching `engine/` or the CLI adapter | With each engine change or measurement |
 
-## Rules
+Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified facts in `docs/research/` and `docs/ENGINE.md` override `[da verificare]` claims in TECH_NOTES.
 
-- Documentation, code comments and commit messages in English.
-- Small, working commits, each with its tests.
+## Non-negotiable rules
+
+- PrusaSlicer is called only as a separate process through its CLI. Never link `libslic3r` or vendor PrusaSlicer code without a new decision (D12).
+- Never put "Prusa" in the project name, logo or branding. Mention it descriptively only (D11).
+- License is AGPL-3.0 (D4). Every image ships the AGPL text. Releases attach the PrusaSlicer + deps source tarball and no binaries (D8).
+- PrusaSlicer stays pinned to `version_2.9.7` until the owner decides an upgrade (D3).
+- Engine test builds are run by the owner on the Debian server. Claude never compiles PrusaSlicer on the test VM: build `app` test images `FROM` the loaded engine image (D5, D6).
+- Public images come only from the manually triggered GitHub Actions workflow (D7), for amd64 + arm64 (D9).
+- No auth until P6: LAN/VPN only (D10). Do not present the app as safe to expose.
+- Example profiles and models are invented and marked as such. The owner's real profiles go in the gitignored `private/` folder.
 
 ## Commands
 
-TBD
+TBD (added with the code in P1/P2).
