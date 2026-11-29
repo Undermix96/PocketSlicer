@@ -1,0 +1,23 @@
+# Weekly grouped dependency updates (D14).
+# Note: PrusaSlicer itself is pinned by decision (D3) and is not managed here.
+# Lint tool images in scripts/tool-images.sh are not seen by Dependabot: update them by hand.
+# Dependabot reads only literal `FROM image@digest` lines, so a Dockerfile whose base image it should
+# update must not take that image from an ARG.
+version: 2
+updates:
+  - package-ecosystem: docker
+    # engine/test/Dockerfile starts FROM the locally built engine image: nothing to update there.
+    directory: /engine
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]

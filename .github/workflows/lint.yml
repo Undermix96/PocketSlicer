@@ -1,0 +1,27 @@
+# Lint on push and pull request (D14): secret scan, shell and Dockerfile lint.
+# It never builds images: image builds stay manual-only (D7).
+# The checks live in scripts/lint.sh so CI and local runs are the same; tool images are pinned in
+# scripts/tool-images.sh.
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (full history for the secret scan)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lint (gitleaks, shellcheck, hadolint)
+        run: bash scripts/lint.sh

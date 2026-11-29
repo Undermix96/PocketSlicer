@@ -29,4 +29,6 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 
 ## Commands
 
-TBD (added with the code in P1/P2).
+- One-time per clone: `pre-commit install` (gitleaks on staged changes, needs Docker; D14).
+- Lint, exactly as CI runs it (from the main checkout, not a worktree): `bash scripts/lint.sh`. From PowerShell use Git Bash, not WSL: `& "C:\Program Files\Git\bin\bash.exe" scripts/lint.sh`.
+- Engine and app commands: TBD (added with the code in P1/P2).

@@ -154,3 +154,22 @@ Alternatives rejected:
 - The owner's default CalVer `YYYY.MM.DD-b<N>` with a counter that resets each day: the owner prefers a counter that never resets.
 - `YYYY-MM-DD-b<n>` (dashes): first proposal, replaced by the owner with dots.
 - SemVer: no public API contract to version, and the engine version is already recorded in the release notes (D8).
+
+## D14 — Repo hygiene from P1: gitleaks, lint workflow, Dependabot (2026-11-29)
+
+Decision: From P1, the repo has:
+- a pre-commit hook (`.pre-commit-config.yaml` → `scripts/gitleaks-staged.sh`): git runs on the host and pipes the staged diff to the gitleaks image on stdin. No Go toolchain is needed, and git worktrees are scanned correctly;
+- `scripts/lint.sh`, the single definition of the lint checks: gitleaks over the whole history (it fails if gitleaks reports a git error or scans no commits), shellcheck on tracked `*.sh`, hadolint on tracked Dockerfiles (`.hadolint.yaml`). Tool images are pinned by digest in `scripts/tool-images.sh`;
+- a `lint` GitHub Actions workflow on push to `main` and on pull requests that runs `scripts/lint.sh`. The checkout action is pinned by commit SHA and the token is read-only. It **never builds images**, so D7 (image builds on manual trigger only) still holds;
+- Dependabot, weekly and grouped, for the `engine/` Docker base images and for GitHub Actions. PrusaSlicer is not managed by Dependabot (pinned by D3). Dependabot reads only literal `FROM image@digest` lines, so base images Dependabot should update are not taken from an `ARG`. The lint tool images are updated by hand.
+
+Versions and digests checked on 2026-11-29: [`docs/research/2026-11-29-p1-engine.md`](docs/research/2026-11-29-p1-engine.md).
+
+Why: The owner's rules require secret scanning in pre-commit and CI and weekly grouped Dependabot updates. The open question said to add them with the first code, which arrives in P1. Owner's choice on 2026-11-29. One script for CI and local runs keeps "run exactly the checks CI runs" true.
+
+Alternatives rejected:
+
+- gitleaks pre-commit only, CI later in P3: leaves pushes unchecked until P3.
+- Postpone everything to P3: same gap, and P1 already adds shell scripts and Dockerfiles worth linting.
+- A `docker_image` hook that mounts the repo, including the `gitleaks-docker` hook shipped by gitleaks (which also runs an unpinned image): in a git worktree `.git` points outside the mount, gitleaks logs a git error and still exits 0, so the hook fails open (found by the independent review, 2026-11-29).
+- hadolint DL3008 (pin apt versions) enforced: Debian mirrors drop old versions, so pins break rebuilds; the base image is pinned by digest instead.

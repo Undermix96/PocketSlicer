@@ -1,0 +1,6 @@
+# hadolint configuration (D14).
+failure-threshold: warning
+ignored:
+  # DL3008: pin apt package versions. Debian point releases remove old versions from the
+  # mirrors, so exact pins break rebuilds. The base image is pinned by digest instead.
+  - DL3008

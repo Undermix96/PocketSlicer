@@ -1,0 +1,12 @@
+# Pre-commit hooks (D14). Install once per clone: `pre-commit install`. Needs Docker.
+# The secret scan pipes the staged diff to the pinned gitleaks image (scripts/gitleaks-staged.sh),
+# so no Go toolchain is needed and git worktrees are scanned correctly.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (secret scan of staged changes)
+        language: system
+        entry: bash scripts/gitleaks-staged.sh
+        pass_filenames: false
+        always_run: true
