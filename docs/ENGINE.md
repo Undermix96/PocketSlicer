@@ -152,3 +152,40 @@ crash.
   `--datadir` points to a writable path (the smoke test uses `/tmp/prusaslicer-datadir` on a tmpfs).
 - Log lines carry a timestamp and a level (`[error]`). The smoke test merges stderr into stdout, so
   which stream they use is not yet known (to check in P2 for the adapter).
+
+### 3.6 Presets from a config bundle and parameter overrides (measured 2026-11-30, P4 spike)
+
+Setup: an **invented** config bundle built from the invented printer profile. The engine wrote the
+full config with `--save` (344 keys); the keys were split into `[printer:…]` (80), `[filament:…]`
+(63) and `[print:…]` (194) sections with the preset option lists of `Preset.cpp` (`version_2.9.7`).
+Seven keys belong to no preset type (`colorprint_heights`, `duplicate_distance`, `extrusion_axis`,
+`wipe_into_infill`, `wipe_into_objects`, `wiping_volumes_matrix`,
+`wiping_volumes_use_custom_matrix`). This bundle is thinner than a real export: `--save` writes no
+preset-only keys (`inherits`, `compatible_*`, print host keys), which are tested in a separate row.
+The three sections were merged printer → filament → print →
+overrides into one `.ini` and passed with a single `--load`; model: the 20 mm cube.
+
+| Case | Exit | G-code | Note |
+| --- | --- | --- | --- |
+| Merged presets, no overrides | 0 | yes | |
+| Plus preset-only keys (`inherits`, `compatible_printers_condition`, `compatible_prints_condition`, `host_type`, `print_host`, `printhost_apikey`, `printhost_cafile`), kept or removed | 0 | yes | The CLI accepts them in a loaded `.ini` |
+| Overrides `layer_height 0.15`, `fill_density 35%`, `fill_pattern gyroid`, `perimeters 4`, `support_material 1`, `brim_width 5`, `temperature 222`, `bed_temperature 66` | 0 | yes | **All eight** appear unchanged in the G-code config block |
+| `layer_height = abc` | 1 | no | `Invalid value provided for parameter layer_height: abc` |
+| `fill_density = 150%` | 1 | no | `Value out of range: fill_density` |
+| `perimeters = -1` | 1 | no | `Invalid value for --perimeters` |
+| `layer_height = 0` | 1 | no | `Invalid value for --layer-height` |
+| `layer_height = 5` (nozzle 0.4) | 0 | **no** | `Layer height can't be greater than nozzle diameter` (R11 case) |
+| `fill_pattern = nope` | 0 | yes | **Replaced by the default `stars`**; only a log notice (`The following configuration values were substituted when loading …`) |
+| `temperature = abc` | 0 | yes | **Silently becomes `0`**, no notice: the G-code turns the nozzle heater off (`M104 S0`) |
+| `support_material = maybe` | 0 | yes | **Replaced by the default `0`**; only the substitution notice in the log |
+| Unknown key `foo_unknown_key = 1` | 0 | yes | Silently ignored |
+
+**For the app (P4):** the engine is not a validator. Some invalid values are replaced without an error (exit 0),
+so the backend checks type, enum values and limits of every override before slicing (D24), and only
+accepts keys present in the selected presets (D23). Engine errors that remain (cross-parameter
+checks such as layer height vs nozzle) keep the existing handling (R11).
+
+`fill_pattern` accepts 18 values: the option's own `set_enum` list, the same as `--help-fff`. The
+`InfillPattern` enum type has 20 (`monotonic`, `monotoniclines` are used by other options);
+`fill_pattern = monotonic` fails with exit 1 (`Invalid value for --fill-pattern`). Each option's own
+enum list is the one to validate against.

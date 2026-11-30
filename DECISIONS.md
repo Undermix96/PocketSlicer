@@ -246,3 +246,39 @@ Why: Owner's decision on 2026-11-30, to test the published image on the real pri
 Alternatives rejected:
 
 - Keep the GHCR packages private until the review: needs a token on the server and delays the first public release.
+
+## D22 — Presets come from a PrusaSlicer config bundle, merged into one job config (2026-11-30)
+
+Decision: The `profiles/` folder holds PrusaSlicer **config bundles** (File → Export → Export Config Bundle). The app reads their `[printer:…]`, `[filament:…]` and `[print:…]` sections as separate presets and ignores SLA, `[physical_printer:…]` and `[presets]` sections. For each job the user picks one printer, one filament and one print preset; the app merges them in that order, then the overrides (later wins), writes the result as `config.ini` in the job folder and passes it as the only `--load`. Values from the bundle are copied as written by PrusaSlicer, except the keys D23 drops. A preset is identified by its bundle file, type and name. P2 single-file profiles ("Export Config", no sections) are no longer used: such a file produces a warning in the page that says how to export a bundle. This deviates from the HANDOFF suggestion of several `--load` files.
+
+Why: Owner's choice on 2026-11-30: one export from the PrusaSlicer menu is the easiest path for other users, and it contains every user preset with all its keys (research log 2026-11-30-p4-profiles §1–2). One merged file per job keeps the engine port and the CLI arguments unchanged and records exactly what was sliced. Keeping both layouts would double the UI and the tests.
+
+Alternatives rejected:
+
+- Three folders of single preset files copied from PrusaSlicer's data folder: harder for other users to find.
+- Several `--load` files per job: works (docs/ENGINE.md §3.2), but the merged file is needed anyway to apply and record the overrides.
+- Keep P2 single-file profiles as a second mode: two paths through UI and tests for one owner's migration.
+
+## D23 — Any preset parameter can be overridden; the backend refuses only unsafe keys (2026-11-30)
+
+Decision: There is no whitelist of overridable parameters. An override is accepted when its key exists in the merged config of the selected presets, its key is not denied, and its value is valid for the parameter (D24). Which parameters the UI offers is the frontend's choice (P4: the HANDOFF list; later a simple and an advanced mode). Do not break: the keys `post_process`, `host_type`, `print_host` and every `printhost_*` key are dropped from presets on read, refused as overrides, never written to a job config, never returned by the API and never logged. The list lives in the domain code, not in runtime configuration, because it is a security boundary tied to the pinned engine (D3). This supersedes the configurable whitelist in the HANDOFF ("Prototipo 2").
+
+Why: Owner's choice on 2026-11-30: users must be able to change every parameter. `post_process` runs programs inside the container; the print host keys can hold credentials (research log 2026-11-30-p4-profiles §2).
+
+Alternatives rejected:
+
+- A whitelist in a configuration file (HANDOFF): the owner wants every parameter editable.
+- A denylist editable through the environment: a deployment could re-enable script execution by mistake.
+
+## D24 — Override values are validated against a schema generated from the PrusaSlicer source (2026-11-30)
+
+Decision: A script reads `src/libslic3r/PrintConfig.cpp` at the pinned tag (D3) and generates a committed JSON schema of every option: type (bool, int, float, percent, float-or-percent, enum, string, point, point3, their vector forms, and whether `nil` is allowed), the option's own closed enum values (open enums such as `fill_density` are suggestions, not checked), `min`/`max` with named constants resolved (for example `max_temp`), and category. The backend validates every override against it (type, enum value, limits, one line without control characters, length cap) and refuses invalid values with a stable error code. The file is never edited by hand; it is regenerated, and the diff reviewed, whenever the engine version changes. Labels, tooltips and units (`sidetext`) are PrusaSlicer display text and are not copied into the schema; UI text stays in the translation files (D18).
+
+Why: Measured on 2.9.7 (docs/ENGINE.md §3.6): the engine accepts some invalid values with exit 0: `temperature = abc` becomes 0 with no notice (the nozzle heater is turned off), an unknown `fill_pattern` becomes the default `stars` with only a log notice. It cannot be the validator. Owner's choice on 2026-11-30. The same schema will feed the future "all parameters" UI.
+
+Alternatives rejected:
+
+- Infer the type from the preset value: no enum values or limits, so a wrong pattern still becomes `stars`.
+- Validate only in the UI: any other client could start a print with the nozzle heater off.
+- Parse `--help-fff`: free text without types or limits.
+- Link `libslic3r` to read the definitions: forbidden without a new decision (D12).
