@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PocketSlicer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip_to_content"></a>
+  <header class="bar">
+    <h1>PocketSlicer</h1>
+    <p class="note" data-i18n="lan_only_notice"></p>
+  </header>
+
+  <main id="main">
+    <div id="warnings" class="panel warn" role="status" hidden></div>
+
+    <form id="job-form" class="panel" novalidate>
+      <h2 data-i18n="new_job"></h2>
+      <div class="field">
+        <label for="profile" data-i18n="profile_label"></label>
+        <select id="profile" name="profile" required></select>
+        <p id="profile-help" class="help" data-i18n="profile_help"></p>
+      </div>
+      <div class="field">
+        <label for="files" data-i18n="files_label"></label>
+        <input id="files" name="files" type="file" accept=".stl,.3mf" multiple required
+               aria-describedby="files-help">
+        <p id="files-help" class="help"></p>
+      </div>
+      <button id="slice" type="submit" class="primary" data-i18n="slice_button"></button>
+      <p id="form-error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="job" class="panel" aria-labelledby="job-title" hidden>
+      <h2 id="job-title" data-i18n="job_title"></h2>
+      <p id="job-state" class="state" role="status" aria-live="polite"></p>
+      <dl id="stats" class="stats" hidden>
+        <dt data-i18n="stat_time"></dt><dd id="stat-time"></dd>
+        <dt data-i18n="stat_filament_g"></dt><dd id="stat-g"></dd>
+        <dt data-i18n="stat_filament_m"></dt><dd id="stat-m"></dd>
+      </dl>
+      <div id="actions" class="actions" hidden>
+        <a id="download" class="button" href="#" download data-i18n="download_gcode"></a>
+        <button id="upload" type="button" data-i18n="upload_button"></button>
+        <button id="upload-print" type="button" class="primary" data-i18n="upload_print_button"></button>
+      </div>
+      <p id="send-state" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="bar">
+    <p>
+      <span data-i18n="footer_engine"></span>
+      <a id="source-link" href="https://github.com/Undermix96/PocketSlicer" rel="noopener" data-i18n="source_link"></a>
+      <span id="version"></span>
+    </p>
+  </footer>
+</body>
+</html>

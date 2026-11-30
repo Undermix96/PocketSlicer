@@ -183,3 +183,34 @@ Why: OCCT is one of the heaviest dependencies to compile, and nobody asked for S
 Alternatives rejected:
 
 - Full build like Prusa's releases, with STEP: longer build and more RAM for a format that is not needed.
+
+## D16 — Configuration only through the environment at container creation (2026-11-30)
+
+Decision: Everything that differs between installations is configured through environment variables when the container is created (typically an `.env` file read by Docker Compose): Moonraker URL, optional API key (`MOONRAKER_API_KEY` or `MOONRAKER_API_KEY_FILE` for Docker secrets), optional upload subfolder, retention, upload size limit, slicing timeout and threads, port and log level. The repo ships only `.env.example` with invented values. Retention defaults to 24 hours. A missing or invalid value never crashes the app: it logs a warning, shows the problem in the UI, falls back to a safe default, and disables only the feature that needs it (for example, sending to the printer without `MOONRAKER_URL`). Secrets are never returned by the API (`/api/config` reports only what is configured).
+
+Why: The project is public and self-hosted, so per-installation data must not live in the code or the repo. Owner's choice on 2026-11-30, including the 24-hour retention default.
+
+Alternatives rejected:
+
+- A settings page in the UI: needs persistence and auth (no auth until P6, D10).
+- A config file inside the image: users would have to rebuild or mount it; environment variables are the Docker norm.
+
+## D17 — App runtime: Python 3.15 installed with uv (2026-11-30)
+
+Decision: The app image installs CPython 3.15 with uv on top of the engine image (D5), and Python dependencies come from the uv lockfile (`uv.lock`). Development, CI and the image use the same version (`.python-version`).
+
+Why: One Python version everywhere and a locked install. Debian 13 ships Python 3.13 only. Owner's choice on 2026-11-30.
+
+Alternatives rejected:
+
+- Debian's `python3` (3.13): smaller image, but a second Python version to keep in sync with development.
+
+## D18 — UI languages: English and Italian from the first prototype (2026-11-30)
+
+Decision: The UI is in English (default) and Italian, chosen from the browser language. User-visible text lives only in translation files (`frontend/i18n/*.json`); the API returns stable error codes, never display text.
+
+Why: Public project (English) with an Italian owner, and the owner's rule of i18n keys from day one. Owner's choice on 2026-11-30.
+
+Alternatives rejected:
+
+- English only for now: the owner wants Italian from the start; the key structure is the same either way.

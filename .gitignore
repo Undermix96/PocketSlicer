@@ -26,3 +26,6 @@ venv/
 .ruff_cache/
 dist/
 build/
+
+# End-to-end test output (screenshots)
+tests/e2e/out/

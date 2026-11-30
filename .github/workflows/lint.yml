@@ -1,7 +1,7 @@
-# Lint on push and pull request (D14): secret scan, shell and Dockerfile lint.
-# It never builds images: image builds stay manual-only (D7).
-# The checks live in scripts/lint.sh so CI and local runs are the same; tool images are pinned in
-# scripts/tool-images.sh.
+# Checks on push and pull request (D14): secret scan, shell/Dockerfile lint, Python lint, types
+# and tests. It never builds images: image builds stay manual-only (D7).
+# The lint checks live in scripts/lint.sh so CI and local runs are the same; tool images are
+# pinned in scripts/tool-images.sh.
 name: lint
 
 on:
@@ -25,3 +25,29 @@ jobs:
 
       - name: Lint (gitleaks, shellcheck, hadolint)
         run: bash scripts/lint.sh
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Install Python and dependencies from the lockfile
+        run: uv sync --frozen
+
+      - name: Ruff (lint and format)
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Mypy
+        run: uv run mypy
+
+      - name: Pytest (engine tests are skipped; they run inside the app image)
+        run: uv run pytest -q

@@ -1,0 +1,27 @@
+# PocketSlicer with Docker Compose. Example: copy to compose.yaml, copy .env.example to .env,
+# edit .env, put your profiles (.ini exported from PrusaSlicer) in ./profiles, then:
+#   docker compose pull
+#   docker compose up -d
+#
+# SECURITY: there is no login (D10). Publish the port only on your LAN or VPN address, never on
+# the internet. Example: "192.168.1.10:8080:8080" instead of "8080:8080".
+services:
+  pocketslicer:
+    image: ghcr.io/undermix96/pocketslicer:latest
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./profiles:/profiles:ro
+      - pocketslicer-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  pocketslicer-data:

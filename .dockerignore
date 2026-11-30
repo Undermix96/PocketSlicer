@@ -1,0 +1,11 @@
+*
+!.python-version
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!frontend/
+!tests/
+!engine/test/fixtures/
+**/__pycache__

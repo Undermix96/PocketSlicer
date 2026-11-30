@@ -30,6 +30,7 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 ## Commands
 
 - One-time per clone: `pre-commit install` (gitleaks on staged changes, needs Docker; D14).
+- Python checks, as CI runs them: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run mypy`, `uv run pytest -q`.
 - Lint, exactly as CI runs it (from the main checkout, not a worktree): `bash scripts/lint.sh`. From PowerShell use Git Bash, not WSL: `& "C:\Program Files\Git\bin\bash.exe" scripts/lint.sh`.
 - Engine build (owner, Debian server) and transfer to the test VM: [`engine/README.md`](engine/README.md).
 - Engine smoke test on the test VM (PowerShell from the repo root, after `docker load`), in [`engine/test/README.md`](engine/test/README.md):
