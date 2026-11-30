@@ -12,7 +12,7 @@ Self-hosted, mobile-first web slicer that drives the PrusaSlicer engine (2.9.7 c
 | Original technical notes: build, CLI, Moonraker, 3.0 changes (Italian, kept as is) | [`docs/TECH_NOTES.md`](docs/TECH_NOTES.md) | Before engine, CLI or Moonraker work | Never edited. Measured results go to `docs/ENGINE.md` |
 | Research log: facts checked, their sources and dates | [`docs/research/`](docs/research/) (one file per session, `YYYY-MM-DD-<topic>.md`) | Before looking something up again | When you verify an external fact |
 | Risk register | [`docs/RISKS.md`](docs/RISKS.md) | Before planning a phase | When a risk appears, changes or is closed |
-| Engine build and measured CLI behaviour | `docs/ENGINE.md` (created in P1) | Before touching `engine/` or the CLI adapter | With each engine change or measurement |
+| Engine build and measured CLI behaviour | [`docs/ENGINE.md`](docs/ENGINE.md) | Before touching `engine/` or the CLI adapter | With each engine change or measurement |
 
 Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified facts in `docs/research/` and `docs/ENGINE.md` override `[da verificare]` claims in TECH_NOTES.
 
@@ -31,4 +31,8 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 
 - One-time per clone: `pre-commit install` (gitleaks on staged changes, needs Docker; D14).
 - Lint, exactly as CI runs it (from the main checkout, not a worktree): `bash scripts/lint.sh`. From PowerShell use Git Bash, not WSL: `& "C:\Program Files\Git\bin\bash.exe" scripts/lint.sh`.
-- Engine and app commands: TBD (added with the code in P1/P2).
+- Engine build (owner, Debian server) and transfer to the test VM: [`engine/README.md`](engine/README.md).
+- Engine smoke test on the test VM (PowerShell from the repo root, after `docker load`), in [`engine/test/README.md`](engine/test/README.md):
+  `docker build --build-arg ENGINE_IMAGE=pocketslicer-engine:2.9.7-test -t pocketslicer-engine-smoke:2.9.7-test engine/test`, then
+  `docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --network none pocketslicer-engine-smoke:2.9.7-test`.
+- App commands: TBD (P2).
