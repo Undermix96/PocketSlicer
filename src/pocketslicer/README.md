@@ -2,11 +2,14 @@
 
 FastAPI backend of PocketSlicer: REST API, background slicing, sending to Moonraker.
 Decisions: D12 (engine as a CLI subprocess), D16 (configuration from the environment),
-D17 (Python 3.15 via uv), D18 (stable error codes, UI translations). Engine facts: `docs/ENGINE.md`.
+D17 (Python 3.15 via uv), D18 (stable error codes, UI translations), D22-D24 (presets and overrides). Engine facts: `docs/ENGINE.md`.
 
 | Module | Contents |
 | --- | --- |
-| `domain/` | Pure rules, no I/O: job states and error codes, CLI arguments and result classification (R11), G-code statistics, safe file names |
+| `domain/` | Pure rules, no I/O: job states and error codes, CLI arguments and result classification (R11), G-code statistics, safe file names, config bundle presets and job config merge (`presets.py`, D22, D23), override value checks (`options.py`, D24) |
+| `data/option_schema.json` | **Generated** option schema (types, enum values, limits, preset keys) from the PrusaSlicer source at the pinned tag (D24). Never edit by hand: regenerate with `tools/option_schema_gen.py` when the engine changes |
+| `option_schema.py` | Loads the packaged schema |
+| `tools/` | Developer tools run by hand, not by the app: the schema generator |
 | `ports.py` | Interfaces: `SlicerEngine`, `PrinterHost` |
 | `adapters/prusaslicer_cli.py` | PrusaSlicer 2.9.7 console binary as a subprocess |
 | `adapters/moonraker.py` | Moonraker file upload (`/server/files/upload`) |

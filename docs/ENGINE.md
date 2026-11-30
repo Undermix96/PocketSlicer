@@ -208,3 +208,13 @@ value or preset name is recorded here.
   the **identical** value. The other two, `compatible_printers` and `compatible_prints`, are preset
   metadata and are not written to the G-code.
 - The eight P4 overrides applied to the active presets all appear unchanged in the G-code.
+
+#### Whitespace and empty lists in values (measured 2026-11-30, independent review and Claude)
+
+- Leading Unicode spaces in a list item are not trimmed by the engine: `temperature = <NBSP>215`
+  becomes `0` with exit 0; `200,<NBSP>210` becomes `200,0`. ASCII space and TAB around items are
+  trimmed (`200,<TAB>210` is read correctly).
+- An empty list value (`temperature = `) slices with exit 0, but the nozzle temperature after the
+  first layer falls back to the built-in default (`M104 S200` instead of the preset's 210). The same
+  empty form is written by PrusaSlicer for some keys (`filament_cost = `), so empty values in
+  **presets** are passed through unchanged, while an empty **override** is refused (D24).

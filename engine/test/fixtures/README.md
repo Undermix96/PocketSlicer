@@ -11,6 +11,7 @@ belong in the gitignored `private/` folder.
 | `malformed-invented.stl` | Broken ASCII STL, larger than 212 bytes so it reaches the ASCII parser: one valid facet, then a non-numeric coordinate, missing coordinates and no `endsolid`. Must make the CLI fail |
 | `printer-invented.ini` | Partial config: 220 × 220 mm bed, 0.4 mm nozzle, Klipper flavor, object labels for Klipper's exclude-object, layer height 0.2 mm |
 | `override-invented.ini` | `layer_height = 0.3`, loaded after `printer-invented.ini` |
+| `bundle-invented.ini` | Config bundle (D22) with one print, one filament and one printer preset holding every key of their type, built from `printer-invented.ini` (the engine wrote the full config with `--save`; keys split with the `Preset.cpp` option lists of `version_2.9.7`, 2026-11-30). Adds invented preset-only keys, denied keys with invented values (`post_process`, print host keys, D23), an SLA section and a physical printer section, which the app must ignore. Used by the app tests (`tests/`) |
 
 Format: the STL files were written once with a throwaway script in the session of 2026-11-29; edit
 them by hand if needed. The `.ini` keys were checked against `src/libslic3r/PrintConfig.cpp` on tag
