@@ -189,3 +189,22 @@ checks such as layer height vs nozzle) keep the existing handling (R11).
 `InfillPattern` enum type has 20 (`monotonic`, `monotoniclines` are used by other options);
 `fill_pattern = monotonic` fails with exit 1 (`Invalid value for --fill-pattern`). Each option's own
 enum list is the one to validate against.
+
+#### Owner's real bundle (measured 2026-11-30 by Claude, outcomes and counts only)
+
+The owner's bundle, exported with PrusaSlicer desktop, lives in the gitignored `private/` folder. No
+value or preset name is recorded here.
+
+- Sections: 1 printer (91 keys), 8 filaments (87 keys each), 3 prints (198 keys each), a `[presets]`
+  section and no `[physical_printer:…]` section. Every line was `key = value`.
+- Keys not in the `Preset.cpp` lists, as expected: the nozzle options and `printer_settings_id` in the
+  printer preset, and `filament_settings_id` and `print_settings_id`. No list-valued `nozzle_diameter`
+  or `temperature` (single extruder).
+- `host_type` has a value in the printer preset; it is dropped anyway (D23). The other print host
+  keys are empty.
+- All **24 combinations** (1 × 8 × 3), merged and passed with a single `--load`, sliced the 20 mm
+  cube with exit 0, a G-code with moves, no substitution notice and no error line.
+- Fidelity: in every combination, 365 of the 367 merged keys appear in the G-code config block with
+  the **identical** value. The other two, `compatible_printers` and `compatible_prints`, are preset
+  metadata and are not written to the G-code.
+- The eight P4 overrides applied to the active presets all appear unchanged in the G-code.
