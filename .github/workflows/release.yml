@@ -137,10 +137,13 @@ jobs:
             "${ENGINE_REPO}:${HASH}-amd64" "${ENGINE_REPO}:${HASH}-arm64"
 
   app:
-    needs: [plan, engine-manifest]
+    needs: [plan, engine, engine-manifest]
+    # Runs when the engine was built now (engine and manifest succeeded) or reused (both skipped
+    # because it already exists); never after a failed or cancelled engine build.
     if: >-
       always() && needs.plan.result == 'success'
-      && (needs.engine-manifest.result == 'success' || needs.engine-manifest.result == 'skipped')
+      && ((needs.engine.result == 'success' && needs.engine-manifest.result == 'success')
+          || (needs.engine.result == 'skipped' && needs.plan.outputs.engine_exists == 'true'))
     strategy:
       fail-fast: true
       matrix:

@@ -29,7 +29,7 @@ ENV LANG=C.UTF-8
 COPY --chmod=0755 build-step.sh /usr/local/bin/build-step
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      autoconf automake build-essential ca-certificates cmake file git libdbus-1-dev \
+      autoconf automake build-essential ca-certificates cmake curl file git libdbus-1-dev \
       libglu1-mesa-dev libpng-dev libtool m4 pkg-config python3 texinfo zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
@@ -73,6 +73,22 @@ RUN cmake -S /src/PrusaSlicer/deps -B /build/deps \
       -DPrusaSlicer_deps_PACKAGE_EXCLUDES="wxWidgets|OpenCSG|Catch2|OCCT" \
       -DPrusaSlicer_deps_DEP_DOWNLOAD_DIR=/build/deps-download \
       -DPrusaSlicer_deps_DEP_INSTALL_PREFIX=/opt/deps
+# Some upstream download hosts refuse or stall data-centre clients (gmplib.org timed out for 15 min
+# on GitHub runners, 2026-11-30). The same archives come from mirrors here, checked against the
+# SHA-256 that Prusa pins in deps/+<pkg>/<pkg>.cmake; CMake then finds a file with the right hash
+# in the download folder and skips its own download. Hashes verified identical on 2026-11-30.
+RUN set -e; \
+    fetch() { \
+      mkdir -p "/build/deps-download/$1"; \
+      curl -fsSL --retry 5 --retry-delay 10 --max-time 600 -o "/build/deps-download/$1/$2" "$4"; \
+      echo "$3  /build/deps-download/$1/$2" | sha256sum -c -; \
+    }; \
+    fetch GMP gmp-6.2.1.tar.bz2 eae9326beb4158c386e39a356818031bd28f3124cf915f8c5b1dc4c7a36b4d7c \
+      https://ftp.gnu.org/gnu/gmp/gmp-6.2.1.tar.bz2; \
+    fetch MPFR mpfr-4.2.1.tar.bz2 b9df93635b20e4089c29623b19420c4ac848a1b29df1cfd59f26cab0d2666aa0 \
+      https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.1.tar.bz2; \
+    fetch GLEW glew-2.2.0.zip a9046a913774395a095edcc0b0ac2d81c3aacca61787b39839b941e9be14e0d4 \
+      https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.zip
 # Dependency order (from the deps Makefile): CGAL needs Boost, GMP, MPFR; OpenVDB needs Blosc,
 # Boost, OpenEXR, TBB; CURL needs OpenSSL; LibBGCode needs Boost, heatshrink.
 # The consecutive RUNs are deliberate (one cache layer per group); hadolint reports them as DL3059 info.
