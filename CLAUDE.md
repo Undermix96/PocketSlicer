@@ -36,4 +36,5 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 - Engine smoke test on the test VM (PowerShell from the repo root, after `docker load`), in [`engine/test/README.md`](engine/test/README.md):
   `docker build --build-arg ENGINE_IMAGE=pocketslicer-engine:2.9.7-test -t pocketslicer-engine-smoke:2.9.7-test engine/test`, then
   `docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --network none pocketslicer-engine-smoke:2.9.7-test`.
-- App commands: TBD (P2).
+- App image on the test VM (from the repo root, after `docker load` of the engine): `docker build --build-arg ENGINE_IMAGE=pocketslicer-engine:2.9.7-test -t pocketslicer:dev .`; tests inside it: `--target test`, see [`tests/e2e/README.md`](tests/e2e/README.md) for the end-to-end stack and screenshots.
+- Release (manual only, D7): `gh workflow run release.yml --ref main`, then check the run and the GitHub Release. The engine is rebuilt only when `engine/Dockerfile` or `engine/build-step.sh` change (D20).

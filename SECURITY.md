@@ -37,6 +37,6 @@ What it does not do yet:
 
 ## Reporting a vulnerability
 
-Please use the "Report a vulnerability" button in this repository's "Security" tab. If it is not
-available, open an issue that only asks for a private contact, without any details. Do not
+Please use the "Report a vulnerability" button in this repository's "Security" tab (GitHub private
+vulnerability reporting, enabled on 2026-11-30): only the maintainer sees the report. Do not
 describe security problems in public issues.

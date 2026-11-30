@@ -17,8 +17,8 @@ PocketSlicer is an independent project. It is **not affiliated with or endorsed 
 | --- | --- |
 | P0 Bootstrap | Repo, docs, decisions |
 | P1 Engine feasibility | Done: PrusaSlicer 2.9.7 console build in Docker, smoke-tested ([`docs/ENGINE.md`](docs/ENGINE.md)) |
-| P2 Prototype 1 | Profile, upload, slice, send to Moonraker: built and tested with a fake Moonraker |
-| P3 Release pipeline | Manual CI, multi-arch images on GHCR: first release `2026.11.30-b1` published, owner test on a real printer pending |
+| P2 Prototype 1 | Done: profile, upload, slice, Upload / Upload and print to Moonraker, verified on a real printer |
+| P3 Release pipeline | Done: manual CI, multi-arch images on GHCR, first release `2026.11.30-b1` |
 | P4–P6 | Parameter overrides, browser previews, polished PWA |
 
 Detailed progress is tracked outside the repo. Decisions are in [`DECISIONS.md`](DECISIONS.md).
