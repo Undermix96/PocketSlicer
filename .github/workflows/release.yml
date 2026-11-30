@@ -1,0 +1,274 @@
+# Release (P3): builds, tests and publishes the images and the GitHub Release.
+# Manual trigger only (D7). Native amd64 and arm64 runners (D9). Tag YYYY.MM.DD-b<n> with a
+# global counter derived from existing tags, plus `latest` (D13, D19). The engine image is
+# rebuilt only when its build files change (D20). Release contents per D8. Public from the first
+# release without prior legal review (owner's decision, D21). No authentication until P6 (D10).
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  ENGINE_REPO: ghcr.io/undermix96/pocketslicer-engine
+  APP_REPO: ghcr.io/undermix96/pocketslicer
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      previous: ${{ steps.plan.outputs.previous }}
+      engine_hash: ${{ steps.plan.outputs.engine_hash }}
+      engine_exists: ${{ steps.plan.outputs.engine_exists }}
+    steps:
+      - name: Checkout (tags needed for the build counter)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Version, engine hash, engine cache
+        id: plan
+        run: |
+          set -euo pipefail
+          # D19: n = highest b<n> among YYYY.MM.DD-b<n> tags + 1; the date is UTC.
+          previous="$(git tag -l '[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]-b*' \
+            | sed -E 's/^.*-b([0-9]+)$/\1 &/' | sort -n | tail -n 1 | cut -d' ' -f2)"
+          last="${previous##*-b}"
+          version="$(date -u +%Y.%m.%d)-b$(( ${last:-0} + 1 ))"
+          # D20: the engine image is identified by its build files only.
+          engine_hash="$(cat engine/Dockerfile engine/build-step.sh | sha256sum | cut -c1-16)"
+          engine_exists=false
+          if docker buildx imagetools inspect "${ENGINE_REPO}:${engine_hash}" > /dev/null 2>&1 \
+             && docker buildx imagetools inspect "${ENGINE_REPO}:${engine_hash}-sources" > /dev/null 2>&1; then
+            engine_exists=true
+          fi
+          {
+            echo "version=${version}"
+            echo "previous=${previous}"
+            echo "engine_hash=${engine_hash}"
+            echo "engine_exists=${engine_exists}"
+          } | tee -a "${GITHUB_OUTPUT}"
+
+  engine:
+    needs: plan
+    if: needs.plan.outputs.engine_exists != 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HASH: ${{ needs.plan.outputs.engine_hash }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free runner disk (R3)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/local/.ghcup || true
+          docker image prune -af > /dev/null
+          df -h /
+
+      - name: Build engine (JOBS=4 on a 4 vCPU / 16 GB runner)
+        run: |
+          start=$(date +%s)
+          docker build --progress=plain --build-arg JOBS=4 --target runtime -t engine:local engine/
+          echo "engine build: $(( $(date +%s) - start )) s" | tee -a "${GITHUB_STEP_SUMMARY}"
+          df -h / | tee -a "${GITHUB_STEP_SUMMARY}"
+          docker system df | tee -a "${GITHUB_STEP_SUMMARY}"
+
+      - name: Engine smoke test (hardened)
+        run: |
+          docker build --build-arg ENGINE_IMAGE=engine:local -t engine-smoke:local engine/test
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges --network none engine-smoke:local
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push engine image for this architecture
+        run: |
+          docker tag engine:local "${ENGINE_REPO}:${HASH}-${{ matrix.arch }}"
+          docker push "${ENGINE_REPO}:${HASH}-${{ matrix.arch }}"
+
+      - name: Build and push the sources tarball (D8, amd64 only; reuses the deps cache)
+        if: matrix.arch == 'amd64'
+        run: |
+          docker build --build-arg JOBS=4 --target source -t "${ENGINE_REPO}:${HASH}-sources" engine/
+          docker push "${ENGINE_REPO}:${HASH}-sources"
+
+  engine-manifest:
+    needs: [plan, engine]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HASH: ${{ needs.plan.outputs.engine_hash }}
+    steps:
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Multi-arch engine manifest
+        run: |
+          docker buildx imagetools create -t "${ENGINE_REPO}:${HASH}" \
+            "${ENGINE_REPO}:${HASH}-amd64" "${ENGINE_REPO}:${HASH}-arm64"
+
+  app:
+    needs: [plan, engine-manifest]
+    if: >-
+      always() && needs.plan.result == 'success'
+      && (needs.engine-manifest.result == 'success' || needs.engine-manifest.result == 'skipped')
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ENGINE_IMAGE: ghcr.io/undermix96/pocketslicer-engine:${{ needs.plan.outputs.engine_hash }}-${{ matrix.arch }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv (runs the end-to-end script)
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Engine smoke test on the published engine image
+        run: |
+          docker pull "${ENGINE_IMAGE}"
+          docker build --build-arg ENGINE_IMAGE="${ENGINE_IMAGE}" -t engine-smoke:local engine/test
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges --network none engine-smoke:local
+
+      - name: Unit and engine tests inside the image (hardened)
+        run: |
+          docker build --build-arg ENGINE_IMAGE="${ENGINE_IMAGE}" --build-arg APP_VERSION="${VERSION}" \
+            --target test -t pocketslicer:test .
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges --network none pocketslicer:test
+
+      - name: Build the app image
+        run: |
+          docker build --build-arg ENGINE_IMAGE="${ENGINE_IMAGE}" --build-arg APP_VERSION="${VERSION}" \
+            -t pocketslicer:dev .
+
+      - name: End-to-end test with a fake Moonraker
+        run: |
+          uv sync --frozen
+          docker compose -f tests/e2e/compose.e2e.yaml up -d --wait
+          uv run python tests/e2e/run_e2e.py
+          docker compose -f tests/e2e/compose.e2e.yaml down -v
+
+      - name: Push the app image for this architecture (only after every test passed)
+        run: |
+          docker tag pocketslicer:dev "${APP_REPO}:${VERSION}-${{ matrix.arch }}"
+          docker push "${APP_REPO}:${VERSION}-${{ matrix.arch }}"
+
+  publish:
+    needs: [plan, app]
+    if: always() && needs.app.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      HASH: ${{ needs.plan.outputs.engine_hash }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout (history for the release notes)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Multi-arch app manifest with the version tag and latest
+        run: |
+          docker buildx imagetools create -t "${APP_REPO}:${VERSION}" -t "${APP_REPO}:latest" \
+            "${APP_REPO}:${VERSION}-amd64" "${APP_REPO}:${VERSION}-arm64"
+          docker buildx imagetools inspect "${APP_REPO}:${VERSION}" | tee manifest.txt
+
+      - name: Sources tarball from the engine build (D8)
+        run: |
+          docker pull "${ENGINE_REPO}:${HASH}-sources"
+          id="$(docker create "${ENGINE_REPO}:${HASH}-sources" none)"
+          mkdir sources
+          docker cp "${id}:/." sources/
+          docker rm "${id}"
+          (cd sources && sha256sum -c SHA256SUMS)
+          ls -l sources
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          range="HEAD"
+          if [ -n "${PREVIOUS}" ]; then range="${PREVIOUS}..HEAD"; fi
+          app_digest="$(grep -m1 '^Digest:' manifest.txt | awk '{print $2}')"
+          engine_digest="$(docker buildx imagetools inspect "${ENGINE_REPO}:${HASH}" | grep -m1 '^Digest:' | awk '{print $2}')"
+          {
+            echo "> **No login (D10): run PocketSlicer only on your LAN or behind a VPN. Never expose it to the internet.**"
+            echo
+            echo "## Images"
+            echo
+            echo "- \`${APP_REPO}:${VERSION}\` (also \`latest\`), linux/amd64 and linux/arm64, digest \`${app_digest}\`"
+            echo "- Engine \`${ENGINE_REPO}:${HASH}\`, digest \`${engine_digest}\`"
+            echo "- PrusaSlicer \`version_2.9.7\`, commit \`450d70dd81c9b8990bc6bc8e690e31f82ddceb11\`, console build. Not affiliated with Prusa Research."
+            echo
+            echo "## Source"
+            echo
+            echo "This release is built from commit \`${GITHUB_SHA}\` of this repository. The attached"
+            echo "\`pocketslicer-engine-sources-version_2.9.7.tar.gz\` holds the source of PrusaSlicer and of"
+            echo "every statically linked dependency used to build the engine (AGPL-3.0; D8)."
+            echo
+            echo "## Changes since ${PREVIOUS:-the beginning}"
+            echo
+            git log --no-merges --pretty='- %s (%h)' "${range}"
+          } > notes.md
+          cat notes.md
+
+      - name: Git tag and GitHub Release
+        run: |
+          gh release create "${VERSION}" --target "${GITHUB_SHA}" --title "${VERSION}" \
+            --notes-file notes.md \
+            sources/pocketslicer-engine-sources-version_2.9.7.tar.gz sources/SHA256SUMS

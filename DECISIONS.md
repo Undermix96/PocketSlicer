@@ -214,3 +214,35 @@ Why: Public project (English) with an Italian owner, and the owner's rule of i18
 Alternatives rejected:
 
 - English only for now: the owner wants Italian from the start; the key structure is the same either way.
+
+## D19 — Release tag counter and `latest` (2026-11-30)
+
+Decision: Fills the points D13 left open. The release workflow computes `<n>` as the highest `b<n>` among the existing `YYYY.MM.DD-b<n>` git tags plus one (1 when there is none); the date is the UTC date of the run. Every release also moves the `latest` image tag. The version is passed to the app image as a build argument and shown in the UI.
+
+Why: Owner's choice on 2026-11-30. The counter is rebuilt from the repository itself, so it survives deleted workflow runs and needs no stored state.
+
+Alternatives rejected:
+
+- The workflow run number: it resets if the workflow is renamed and counts failed runs.
+- No `latest` tag: the owner's default rule includes it and it keeps the example compose file simple.
+
+## D20 — Engine image published separately and reused by content hash (2026-11-30)
+
+Decision: The release workflow publishes the engine image as `ghcr.io/undermix96/pocketslicer-engine:<hash>`, where `<hash>` is the SHA-256 (first 16 hex digits) of `engine/Dockerfile` and `engine/build-step.sh`. It builds the engine only when no image with that hash exists, and publishes with it the sources tarball as `<hash>-sources`, which every release re-attaches (D8). The app image is built `FROM` the engine image of the same architecture.
+
+Why: The engine takes tens of minutes per architecture and changes rarely; app releases should take minutes. Owner's choice on 2026-11-30. Same split as D5, applied to CI.
+
+Alternatives rejected:
+
+- Rebuild the engine on every release: about an hour or more per release for no change.
+- A CI build cache instead of a published image: limited cache size and eviction make reuse unreliable (R3).
+
+## D21 — First public release without a prior legal review (2026-11-30)
+
+Decision: Images and releases are public from the first release, as planned in D8 (source tarball, AGPL text, LAN/VPN warning), without waiting for the review of the AGPL/LGPL obligations that R5 recommends. The owner accepts this risk; the review stays recommended before wider promotion.
+
+Why: Owner's decision on 2026-11-30, to test the published image on the real printer without a private registry.
+
+Alternatives rejected:
+
+- Keep the GHCR packages private until the review: needs a token on the server and delays the first public release.

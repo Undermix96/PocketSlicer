@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The lint checks CI runs (D14), runnable locally from Git Bash or Linux: bash scripts/lint.sh
-# 1. gitleaks over the whole git history  2. shellcheck on tracked *.sh  3. hadolint on Dockerfiles.
+# 1. gitleaks over the whole git history  2. shellcheck on tracked *.sh  3. hadolint on Dockerfiles
+# 4. actionlint on the GitHub Actions workflows.
 # Exits non-zero if any check fails; all checks run and report before exiting.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
@@ -52,5 +53,10 @@ for f in "${docker_files[@]}"; do
     status=1
   fi
 done
+
+echo "== actionlint"
+if ! docker run --rm -v "${repo}:/repo" -w /repo "${ACTIONLINT_IMAGE}" -no-color -oneline; then
+  status=1
+fi
 
 exit "${status}"
