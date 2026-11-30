@@ -19,6 +19,9 @@ from pocketslicer.domain.options import OptionSchema, is_single_line, valid_valu
 # never returned by the API and never logged. Tied to the pinned engine (D3): review on upgrade.
 DENIED_KEYS = frozenset({"post_process", "host_type", "print_host"})
 DENIED_PREFIXES = ("printhost_",)
+# Do not break (D25): values the app needs whatever the presets say. Klipper reads only plain-text
+# G-code, and the statistics are parsed from text. Set last in every job config; never overridable.
+FIXED_VALUES = {"binary_gcode": "0"}
 
 MAX_OVERRIDES = 1000
 
@@ -105,10 +108,16 @@ def merge(
     print_: Mapping[str, str],
     overrides: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
-    """Job config: printer, filament, print, overrides; later wins (D22). Denied keys removed."""
+    """Merged presets: printer, filament, print, overrides; later wins (D22). No denied keys."""
     config: dict[str, str] = {}
     for layer in (printer, filament, print_, overrides or {}):
         config.update(layer)
+    return {k: v for k, v in config.items() if not is_denied(k)}
+
+
+def job_config(merged: Mapping[str, str], overrides: Mapping[str, str]) -> dict[str, str]:
+    """The config a job is sliced with: merged presets, overrides, then the fixed values (D25)."""
+    config = {**merged, **overrides, **FIXED_VALUES}
     return {k: v for k, v in config.items() if not is_denied(k)}
 
 
@@ -143,7 +152,10 @@ def validate_overrides(
     for key, value in raw.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise OverrideRejectedError(OverrideError.INVALID)
-        if is_denied(key):
+        if not _KEY.fullmatch(key):
+            # Not a PrusaSlicer key: refused without echoing it (it may not even be valid UTF-8).
+            raise OverrideRejectedError(OverrideError.INVALID)
+        if is_denied(key) or key in FIXED_VALUES:
             raise OverrideRejectedError(OverrideError.NOT_ALLOWED, key)
         spec = schema.options.get(key)
         if spec is None or key not in available:

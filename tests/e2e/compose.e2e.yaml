@@ -1,4 +1,4 @@
-# End-to-end test stack (P2). Invented data only. Usage: tests/e2e/README.md.
+# End-to-end test stack (P2, presets from a config bundle in P4). Invented data only. Usage: tests/e2e/README.md.
 # The app runs hardened as in compose.example.yaml; ports are bound to 127.0.0.1 only.
 x-hardening: &hardening
   read_only: true
@@ -22,7 +22,8 @@ services:
       MAX_FILES: "5"
       SLICE_TIMEOUT_S: "300"
     volumes:
-      - ../../engine/test/fixtures:/profiles:ro
+      # Only the invented bundle: a clean configuration with no warning (D22).
+      - ../../engine/test/fixtures/bundle-invented.ini:/profiles/bundle-invented.ini:ro
       - app-data:/data
     ports:
       - "127.0.0.1:28080:8080"
@@ -36,6 +37,7 @@ services:
       MOONRAKER_URL: ""
       RETENTION_HOURS: "not-a-number"
     volumes:
+      # The whole fixtures folder: the bundle plus single-file profiles that must give a warning.
       - ../../engine/test/fixtures:/profiles:ro
       - noprinter-data:/data
     ports:

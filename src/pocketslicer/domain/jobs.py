@@ -42,7 +42,8 @@ class Job:
 
     id: str
     created_at: datetime
-    profile: str
+    presets: dict[str, str]  # preset type -> preset name (D22)
+    overrides: dict[str, str]  # parameter -> value, already validated (D23, D24)
     models: list[str]
     gcode_name: str
     state: JobState = JobState.QUEUED

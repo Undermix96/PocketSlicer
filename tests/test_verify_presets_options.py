@@ -90,11 +90,16 @@ def test_uppercase_or_prefixless_variants_never_reach_a_job_config() -> None:
     (preset,) = parse_bundle(text, "b.ini").presets
     assert "PRINTHOST_APIKEY" not in preset.values
     assert "Post_Process" not in preset.values
-    # Not denied (no underscore), but also not an option: refused as unknown when overridden.
+    # Not denied (no underscore), but also not an option: always refused when overridden. Keys
+    # that are not PrusaSlicer keys at all get invalid_overrides without being echoed (review 3).
     for key in ("PRINTHOST_APIKEY", "printhost", "POST_PROCESS", "print_host "):
         with pytest.raises(OverrideRejectedError) as exc:
             validate_overrides({key: "x"}, {key}, SCHEMA)
-        assert exc.value.code in (OverrideError.UNKNOWN_PARAMETER, OverrideError.NOT_ALLOWED)
+        assert exc.value.code in (
+            OverrideError.UNKNOWN_PARAMETER,
+            OverrideError.NOT_ALLOWED,
+            OverrideError.INVALID,
+        )
 
 
 def test_unicode_line_separator_in_a_value_does_not_inject_a_key() -> None:

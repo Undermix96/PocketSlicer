@@ -109,8 +109,9 @@ def parse_schema(data: Mapping[str, Any]) -> OptionSchema:
 
 def is_single_line(value: str) -> bool:
     """No line break or control character but TAB: a value can never start a new `.ini` line
-    (D23), for the engine or for any other reader."""
-    return not any(c in _LINE_BREAKS for c in value)
+    (D23), for the engine or for any other reader. Lone surrogates (not valid UTF-8, so not
+    writable) are refused too."""
+    return not any(c in _LINE_BREAKS or 0xD800 <= ord(c) <= 0xDFFF for c in value)
 
 
 def _in_range(spec: OptionSpec, number: float) -> bool:

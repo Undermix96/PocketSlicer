@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, Form, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,7 +27,21 @@ from pocketslicer import SOURCE_URL, __version__
 from pocketslicer.config import Settings
 from pocketslicer.domain.jobs import Job, JobState
 from pocketslicer.domain.names import unique_model_names
+from pocketslicer.domain.options import OptionSchema
+from pocketslicer.domain.presets import (
+    MERGE_ORDER,
+    OverrideError,
+    OverrideRejectedError,
+    Preset,
+    PresetType,
+    job_config,
+    merge,
+    render_ini,
+    validate_overrides,
+)
+from pocketslicer.option_schema import load_schema
 from pocketslicer.ports import PrinterHost, SendError, SlicerEngine
+from pocketslicer.profiles import ProfileLibrary, ProfileScan
 from pocketslicer.store import JobStore
 from pocketslicer.worker import SliceWorker
 
@@ -45,18 +60,18 @@ _STATUS_CODES = {
 }
 
 
-def error(status: int, code: str) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"error": code})
+def error(status: int, code: str, parameter: str | None = None) -> JSONResponse:
+    content = {"error": code}
+    if parameter is not None:
+        # The parameter key (not display text) so the UI can point at the field (D18).
+        content["parameter"] = parameter
+    return JSONResponse(status_code=status, content=content)
 
 
-def list_profiles(profiles_dir: Path) -> list[str] | None:
-    """Names of the `.ini` files directly in the profiles folder; None if it is unreadable."""
-    try:
-        return sorted(
-            p.name for p in profiles_dir.iterdir() if p.is_file() and p.suffix.lower() == ".ini"
-        )
-    except OSError:
-        return None
+def selected_presets(scan: ProfileScan, ids: dict[PresetType, str]) -> list[Preset] | None:
+    """The selected presets in merge order (D22); None if any id is unknown for its type."""
+    found = [scan.get(ids[t], t) for t in MERGE_ORDER]
+    return None if any(p is None for p in found) else [p for p in found if p is not None]
 
 
 class SendRequest(BaseModel):
@@ -69,7 +84,8 @@ def job_view(job: Job, store: JobStore) -> dict[str, Any]:
         "id": job.id,
         "state": job.state.value,
         "error": job.error.value if job.error else None,
-        "profile": job.profile,
+        "presets": job.presets,
+        "overrides": job.overrides,
         "models": job.models,
         "gcode_name": job.gcode_name,
         "created_at": job.created_at.isoformat(),
@@ -87,8 +103,11 @@ def create_app(
     printer: PrinterHost | None,
     store: JobStore,
     frontend_dir: Path | None = None,
+    schema: OptionSchema | None = None,
 ) -> FastAPI:
-    worker = SliceWorker(store, engine, settings.profiles_dir)
+    worker = SliceWorker(store, engine)
+    library = ProfileLibrary(settings.profiles_dir)
+    option_schema = schema if schema is not None else load_schema()
     upload_limit = settings.max_upload_mb * 1024 * 1024
     runtime_warnings: list[str] = []
 
@@ -162,8 +181,11 @@ def create_app(
     @app.get("/api/config")
     async def config() -> dict[str, Any]:
         warnings = [*settings.warnings, *runtime_warnings]
-        if list_profiles(settings.profiles_dir) is None:
+        scan = await asyncio.to_thread(library.scan)
+        if scan is None:
             warnings.append("profiles_dir_unreadable")
+        else:
+            warnings.extend(scan.warnings)
         return {
             "version": __version__,
             "source_url": SOURCE_URL,
@@ -175,24 +197,64 @@ def create_app(
         }
 
     @app.get("/api/profiles", response_model=None)
-    async def profiles() -> dict[str, list[str]] | JSONResponse:
-        names = list_profiles(settings.profiles_dir)
-        if names is None:
+    async def profiles() -> dict[str, list[dict[str, str]]] | JSONResponse:
+        scan = await asyncio.to_thread(library.scan)
+        if scan is None:
             return error(503, "profiles_dir_unreadable")
-        return {"profiles": names}
+        return {
+            t.value: [{"id": p.id, "name": p.name} for p in scan.of_type(t)] for t in PresetType
+        }
+
+    @app.get("/api/profiles/values", response_model=None)
+    async def profile_values(
+        printer: Annotated[str, Query()],
+        filament: Annotated[str, Query()],
+        print: Annotated[str, Query()],
+    ) -> dict[str, dict[str, str]] | JSONResponse:
+        """Merged values of the selected presets, the defaults of the override fields."""
+        scan = await asyncio.to_thread(library.scan)
+        if scan is None:
+            return error(503, "profiles_dir_unreadable")
+        chosen = selected_presets(
+            scan,
+            {PresetType.PRINTER: printer, PresetType.FILAMENT: filament, PresetType.PRINT: print},
+        )
+        if chosen is None:
+            return error(400, "unknown_preset")
+        return {"values": merge(chosen[0].values, chosen[1].values, chosen[2].values)}
 
     @app.post("/api/jobs", status_code=202, response_model=None)
     async def create_job(
-        profile: Annotated[str, Form()],
+        printer: Annotated[str, Form()],
+        filament: Annotated[str, Form()],
+        print: Annotated[str, Form()],
         files: Annotated[list[UploadFile], File()],
+        overrides: Annotated[str, Form()] = "{}",
     ) -> dict[str, str] | JSONResponse:
         if "data_dir_unwritable" in runtime_warnings:
             return error(503, "data_dir_unwritable")
-        names = list_profiles(settings.profiles_dir)
-        if names is None:
+        scan = await asyncio.to_thread(library.scan)
+        if scan is None:
             return error(503, "profiles_dir_unreadable")
-        if profile not in names:
-            return error(400, "unknown_profile")
+        chosen = selected_presets(
+            scan,
+            {PresetType.PRINTER: printer, PresetType.FILAMENT: filament, PresetType.PRINT: print},
+        )
+        if chosen is None:
+            return error(400, "unknown_preset")
+        base = merge(chosen[0].values, chosen[1].values, chosen[2].values)
+        try:
+            checked = validate_overrides(json.loads(overrides), base.keys(), option_schema)
+        except ValueError, RecursionError:  # JSONDecodeError, or an int over the digit limit
+            return error(400, OverrideError.INVALID.value)
+        except OverrideRejectedError as exc:
+            return error(400, exc.code.value, exc.key)
+        try:
+            # Overrides last (D22), fixed values after them (D25); render_ini re-checks every line.
+            config_text = render_ini(job_config(base, checked))
+        except ValueError:
+            # A preset value that cannot be written safely (for example a line separator).
+            return error(400, "preset_invalid")
         uploads = [f for f in files if f.filename]
         if not uploads:
             return error(400, "no_files")
@@ -205,7 +267,9 @@ def create_app(
         except ValueError:
             return error(400, "unsupported_file_type")
         try:
-            job = store.create(profile, model_names)
+            job = store.create(
+                {p.type.value: p.name for p in chosen}, checked, model_names, config_text
+            )
         except OSError as exc:
             log.error("cannot create job folder: %s", type(exc).__name__)
             return error(507, "storage_error")

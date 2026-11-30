@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from pathlib import Path
 
 from pocketslicer.domain.jobs import SliceError
 from pocketslicer.ports import SlicerEngine
@@ -15,10 +14,9 @@ log = logging.getLogger(__name__)
 
 
 class SliceWorker:
-    def __init__(self, store: JobStore, engine: SlicerEngine, profiles_dir: Path) -> None:
+    def __init__(self, store: JobStore, engine: SlicerEngine) -> None:
         self._store = store
         self._engine = engine
-        self._profiles_dir = profiles_dir
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
         self._busy = False
@@ -67,7 +65,7 @@ class SliceWorker:
         job.start()
         models_dir = self._store.models_dir(job_id)
         outcome = await self._engine.slice(
-            self._profiles_dir / job.profile,
+            self._store.config(job_id),  # the merged job config (D22)
             [models_dir / name for name in job.models],
             self._store.output(job_id),
             self._store.folder(job_id),

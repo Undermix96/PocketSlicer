@@ -1,6 +1,7 @@
 """Job registry (in memory) and job folders on disk.
 
-Layout: <DATA_DIR>/jobs/<job id>/{models/, output.gcode, engine.log, prusaslicer-datadir/}.
+Layout: <DATA_DIR>/jobs/<job id>/{models/, config.ini, output.gcode, engine.log,
+prusaslicer-datadir/}. `config.ini` is the merged job config (D22).
 Job state lives in memory only: after a restart the old folders are removed (prototype, P2).
 Retention (D16): finished jobs older than RETENTION_HOURS are deleted; 0 disables cleanup.
 """
@@ -51,16 +52,33 @@ class JobStore:
     def output(self, job_id: str) -> Path:
         return self.folder(job_id) / "output.gcode"
 
-    def create(self, profile: str, model_names: list[str]) -> Job:
+    def config(self, job_id: str) -> Path:
+        return self.folder(job_id) / "config.ini"
+
+    def create(
+        self,
+        presets: dict[str, str],
+        overrides: dict[str, str],
+        model_names: list[str],
+        config_text: str,
+    ) -> Job:
+        """Registers a job, creates its folder and writes its config (D22)."""
         job_id = uuid.uuid4().hex
         job = Job(
             id=job_id,
             created_at=self._clock(),
-            profile=profile,
+            presets=presets,
+            overrides=overrides,
             models=model_names,
             gcode_name=gcode_name(model_names, job_id),
         )
+        data = config_text.encode("utf-8")  # before any folder exists: no orphan on failure
         self.models_dir(job_id).mkdir(parents=True)
+        try:
+            self.config(job_id).write_bytes(data)
+        except OSError:
+            shutil.rmtree(self.folder(job_id), ignore_errors=True)
+            raise
         self._jobs[job_id] = job
         return job
 

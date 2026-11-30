@@ -6,6 +6,7 @@ any check fails. Uses only invented fixtures (engine/test/fixtures).
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import time
@@ -36,9 +37,45 @@ def check(name: str) -> Callable[[Callable[[], str | None]], None]:
     return run
 
 
-def submit(base: str, names: list[str], profile: str = "printer-invented.ini") -> httpx.Response:
+SECRETS = (
+    "invented-e2e-key",
+    "invented-not-a-key",
+    "invented-not-a-password",
+    "/invented/script.sh",
+)
+# The eight P4 parameters with valid values (docs/ENGINE.md §3.6).
+OVERRIDES = {
+    "layer_height": "0.15",
+    "fill_density": "35%",
+    "fill_pattern": "gyroid",
+    "perimeters": "4",
+    "support_material": "1",
+    "brim_width": "5",
+    "temperature": "222",
+    "bed_temperature": "66",
+}
+
+
+def preset_ids(base: str) -> dict[str, str]:
+    """The first preset of each type (the invented bundle has one of each)."""
+    listed = httpx.get(f"{base}/api/profiles", timeout=10).json()
+    return {t: listed[t][0]["id"] for t in ("printer", "filament", "print")}
+
+
+def submit(base: str, names: list[str], overrides: dict[str, str] | None = None) -> httpx.Response:
     files = [("files", (n, (FIXTURES / n).read_bytes(), "application/octet-stream")) for n in names]
-    return httpx.post(f"{base}/api/jobs", data={"profile": profile}, files=files, timeout=60)
+    data = {**preset_ids(base), "overrides": json.dumps(overrides or {})}
+    return httpx.post(f"{base}/api/jobs", data=data, files=files, timeout=60)
+
+
+def config_block(gcode: str) -> dict[str, str]:
+    """The `; key = value` config block at the end of a G-code."""
+    block = {}
+    for line in gcode.splitlines()[-800:]:
+        if line.startswith("; ") and " = " in line:
+            key, value = line[2:].split(" = ", 1)
+            block[key] = value
+    return block
 
 
 def wait(base: str, job_id: str) -> dict[str, Any]:
@@ -63,8 +100,10 @@ def main() -> int:
         assert httpx.get(f"{APP}/api/health").json() == {"status": "ok"}
         cfg = httpx.get(f"{APP}/api/config").json()
         assert cfg["printer_configured"] is True and cfg["warnings"] == [], cfg
-        for path in ("/api/config", "/api/profiles", "/"):
-            assert "invented-e2e-key" not in httpx.get(f"{APP}{path}").text
+        texts = [httpx.get(f"{APP}{p}").text for p in ("/api/config", "/api/profiles", "/")]
+        texts.append(httpx.get(f"{APP}/api/profiles/values", params=preset_ids(APP)).text)
+        for text in texts:
+            assert not [s for s in SECRETS if s in text]
         return f"version {cfg['version']}"
 
     @check("container healthcheck is healthy")
@@ -78,11 +117,44 @@ def main() -> int:
         assert "pocketslicer healthy" in out, out
         return out.strip().replace("\n", "; ")
 
-    @check("profiles listed (only .ini)")
+    @check("presets listed by type from the bundle")
     def _() -> str:
-        profiles = httpx.get(f"{APP}/api/profiles").json()["profiles"]
-        assert profiles == ["override-invented.ini", "printer-invented.ini"], profiles
-        return ", ".join(profiles)
+        listed = httpx.get(f"{APP}/api/profiles").json()
+        names = {t: [p["name"] for p in listed[t]] for t in ("printer", "filament", "print")}
+        assert names == {
+            "printer": ["Invented Printer 220"],
+            "filament": ["Invented PLA"],
+            "print": ["Invented 0.20mm"],
+        }, names
+        return "; ".join(f"{t}: {', '.join(n)}" for t, n in names.items())
+
+    @check("the eight P4 overrides reach the G-code (real engine)")
+    def _() -> str:
+        r = submit(APP, ["cube-20mm-invented.stl"], OVERRIDES)
+        assert r.status_code == 202, r.text
+        job = wait(APP, r.json()["id"])
+        assert job["state"] == "done", job
+        assert job["overrides"] == OVERRIDES, job["overrides"]
+        gcode = httpx.get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30).text
+        block = config_block(gcode)
+        assert {k: block.get(k) for k in OVERRIDES} == OVERRIDES, block
+        assert "M104 S222" in gcode
+        return ", ".join(f"{k}={v}" for k, v in OVERRIDES.items())
+
+    @check("invalid and unsafe overrides are refused with the parameter")
+    def _() -> str:
+        cases = [
+            ({"temperature": "abc"}, "invalid_parameter_value"),
+            ({"fill_pattern": "nope"}, "invalid_parameter_value"),
+            ({"post_process": "/bin/sh"}, "parameter_not_allowed"),
+            ({"foo_unknown_key": "1"}, "unknown_parameter"),
+        ]
+        for overrides, code in cases:
+            r = submit(APP, ["cube-20mm-invented.stl"], overrides)
+            key = next(iter(overrides))
+            assert r.status_code == 400, r.text
+            assert r.json() == {"error": code, "parameter": key}, r.text
+        return f"{len(cases)} cases"
 
     @check("two STLs sliced on one plate, with statistics")
     def _() -> str:
@@ -148,6 +220,7 @@ def main() -> int:
         assert cfg["printer_configured"] is False
         assert "moonraker_url_missing" in cfg["warnings"]
         assert "retention_hours_invalid" in cfg["warnings"] and cfg["retention_hours"] == 24
+        assert "profile_file_not_bundle" in cfg["warnings"]  # single-file profiles (D22)
         job = wait(NOPRINTER, submit(NOPRINTER, ["cube-20mm-invented.stl"]).json()["id"])
         assert job["state"] == "done", job
         r = httpx.post(f"{NOPRINTER}/api/jobs/{job['id']}/send", json={"print": False})

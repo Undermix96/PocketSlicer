@@ -1,0 +1,21 @@
+{
+  "about": "Parameters the P4 page offers for changes (HANDOFF list, D23). Keys are PrusaSlicer options; labels live in i18n as param_<key>, enum labels as <key>_<value>. The backend validates every value against the generated schema (D24); min and max here only mirror it.",
+  "parameters": [
+    { "key": "layer_height", "input": "number", "min": 0, "step": "any" },
+    { "key": "fill_density", "input": "percent", "min": 0, "max": 100, "step": "any" },
+    {
+      "key": "fill_pattern",
+      "input": "select",
+      "options": [
+        "rectilinear", "alignedrectilinear", "grid", "triangles", "stars", "cubic", "line",
+        "concentric", "honeycomb", "3dhoneycomb", "gyroid", "hilbertcurve", "archimedeanchords",
+        "octagramspiral", "adaptivecubic", "supportcubic", "lightning", "zigzag"
+      ]
+    },
+    { "key": "perimeters", "input": "number", "min": 0, "max": 10000, "step": 1 },
+    { "key": "support_material", "input": "checkbox" },
+    { "key": "brim_width", "input": "number", "min": 0, "max": 200, "step": "any" },
+    { "key": "temperature", "input": "number", "min": 0, "max": 1500, "step": 1, "list": true },
+    { "key": "bed_temperature", "input": "number", "min": 0, "max": 300, "step": 1, "list": true }
+  ]
+}

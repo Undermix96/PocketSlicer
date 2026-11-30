@@ -115,3 +115,50 @@ async def test_real_engine_bad_model(tmp_path: Path) -> None:
         tmp_path,
     )
     assert outcome.error is SliceError.MODEL_INVALID
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not REAL, reason="real PrusaSlicer binary not available")
+async def test_real_engine_bundle_with_overrides(tmp_path: Path) -> None:
+    # P4 (D22-D24): merged job config from the invented bundle; every override reaches the G-code.
+    from pocketslicer.domain.presets import (
+        PresetType,
+        merge,
+        parse_bundle,
+        render_ini,
+        validate_overrides,
+    )
+    from pocketslicer.option_schema import load_schema
+
+    text = (FIXTURES / "bundle-invented.ini").read_text(encoding="utf-8")
+    presets = {p.type: p.values for p in parse_bundle(text, "bundle-invented.ini").presets}
+    base = merge(
+        presets[PresetType.PRINTER], presets[PresetType.FILAMENT], presets[PresetType.PRINT]
+    )
+    overrides = {
+        "layer_height": "0.15",
+        "fill_density": "35%",
+        "fill_pattern": "gyroid",
+        "perimeters": "4",
+        "support_material": "1",
+        "brim_width": "5",
+        "temperature": "222",
+        "bed_temperature": "66",
+    }
+    checked = validate_overrides(overrides, base.keys(), load_schema())
+    config = tmp_path / "config.ini"
+    config.write_text(render_ini({**base, **checked}), encoding="utf-8")
+    out = tmp_path / "out.gcode"
+    outcome = await PrusaSlicerCli(timeout_s=300).slice(
+        config, [FIXTURES / "cube-20mm-invented.stl"], out, tmp_path
+    )
+    assert outcome.ok, (tmp_path / "engine.log").read_text(encoding="utf-8")
+    block = {}
+    for line in out.read_text(encoding="utf-8").splitlines()[-800:]:
+        if line.startswith("; ") and " = " in line:
+            key, value = line[2:].split(" = ", 1)
+            block[key] = value
+    assert {k: block.get(k) for k in overrides} == overrides
+    assert "M104 S222" in out.read_text(encoding="utf-8")
+    log_text = (tmp_path / "engine.log").read_text(encoding="utf-8")
+    assert "substituted" not in log_text

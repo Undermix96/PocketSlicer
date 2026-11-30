@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from test_api import STL, Env, submit, wait_final
+from test_api import STL, Env, form, submit, wait_final
 
 from pocketslicer.adapters.moonraker import Moonraker
 from pocketslicer.api import create_app
@@ -49,7 +49,7 @@ def test_write_error_is_clean(
 @pytest.mark.parametrize(
     ("method", "path", "kwargs", "status", "code"),
     [
-        ("post", "/api/jobs", {"data": {"profile": "invented.ini"}}, 400, "invalid_request"),
+        ("post", "/api/jobs", {"data": form()}, 400, "invalid_request"),
         ("post", "/api/jobs", {"files": [("files", ("a.stl", STL))]}, 400, "invalid_request"),
         ("get", "/api/nothing", {}, 404, "not_found"),
         ("delete", "/api/jobs/x", {}, 404, "not_found"),
@@ -202,7 +202,7 @@ async def test_queue_limit_concurrent(tmp_path: Path) -> None:
 
             async def one(i: int) -> int:
                 files = {"files": (f"m{i}.stl", big, "application/octet-stream")}
-                r = await client.post("/api/jobs", data={"profile": "invented.ini"}, files=files)
+                r = await client.post("/api/jobs", data=form(), files=files)
                 return r.status_code
 
             codes = await asyncio.gather(*(one(i) for i in range(8)))

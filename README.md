@@ -2,7 +2,7 @@
 
 > **Work in progress.** Early prototype: slice and send to Moonraker work; no login, no parameter editing, no preview yet.
 
-A self-hosted, mobile-first web slicer. Upload STL/3MF files from your phone, pick a profile, slice, and send the G-code to a Klipper printer via Moonraker. Under the hood it runs the console (CLI) build of the PrusaSlicer engine in Docker. There is no remote desktop and no cloud.
+A self-hosted, mobile-first web slicer. Upload STL/3MF files from your phone, pick printer, filament and print presets, change the common settings if needed, slice, and send the G-code to a Klipper printer via Moonraker. Under the hood it runs the console (CLI) build of the PrusaSlicer engine in Docker. There is no remote desktop and no cloud.
 
 PocketSlicer is an independent project. It is **not affiliated with or endorsed by Prusa Research**. "PrusaSlicer" and "Prusa" belong to their respective owner and are used here only to name the engine.
 
@@ -19,7 +19,8 @@ PocketSlicer is an independent project. It is **not affiliated with or endorsed 
 | P1 Engine feasibility | Done: PrusaSlicer 2.9.7 console build in Docker, smoke-tested ([`docs/ENGINE.md`](docs/ENGINE.md)) |
 | P2 Prototype 1 | Done: profile, upload, slice, Upload / Upload and print to Moonraker, verified on a real printer |
 | P3 Release pipeline | Done: manual CI, multi-arch images on GHCR, first release `2026.11.30-b1` |
-| P4–P6 | Parameter overrides, browser previews, polished PWA |
+| P4 Prototype 2 | Separate printer, filament and print presets from a PrusaSlicer config bundle; the common settings can be changed per slice |
+| P5–P6 | Browser previews, polished PWA |
 
 Detailed progress is tracked outside the repo. Decisions are in [`DECISIONS.md`](DECISIONS.md).
 
@@ -32,9 +33,16 @@ without it you can still slice and download G-code).
    `compose.example.yaml` (save it as `compose.yaml`) and `.env.example` (save it as `.env`).
 2. Edit `.env`: at least `MOONRAKER_URL` (the address Mainsail or Fluidd uses). Every setting is
    explained in the file. All per-installation settings live there (D16).
-3. Create a `profiles` folder next to `compose.yaml` and put your PrusaSlicer profiles in it: in
-   PrusaSlicer desktop, *File > Export > Export Config* writes one `.ini` with printer, filament and
-   print settings.
+3. Create a `profiles` folder next to `compose.yaml` and put a PrusaSlicer **config bundle** in it:
+   in PrusaSlicer desktop, *File > Export > Export Config Bundle* writes one `.ini` with all your
+   printer, filament and print presets (D22). Notes:
+   - Only your own (user) presets are exported. If you use a built-in system preset directly, save a
+     copy of it as your own preset first.
+   - Use the plain *Export Config Bundle*, not the variant with physical printers. PocketSlicer
+     ignores physical printers and print host settings (they can hold passwords and API keys), and
+     never runs post-processing scripts (D23).
+   - A single-file *Export Config* (used before P4) is no longer read: the page shows a warning.
+   - Several bundles can sit in the folder; changes are picked up when the page is reloaded.
 4. Start it:
 
    ```bash

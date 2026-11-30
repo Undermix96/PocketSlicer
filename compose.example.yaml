@@ -1,5 +1,5 @@
 # PocketSlicer with Docker Compose. Example: copy to compose.yaml, copy .env.example to .env,
-# edit .env, put your profiles (.ini exported from PrusaSlicer) in ./profiles, then:
+# edit .env, put a config bundle (PrusaSlicer: File > Export > Export Config Bundle) in ./profiles, then:
 #   docker compose pull
 #   docker compose up -d
 #

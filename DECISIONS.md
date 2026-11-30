@@ -282,3 +282,14 @@ Alternatives rejected:
 - Validate only in the UI: any other client could start a print with the nozzle heater off.
 - Parse `--help-fff`: free text without types or limits.
 - Link `libslic3r` to read the definitions: forbidden without a new decision (D12).
+
+## D25 — Job configs always produce plain-text G-code (2026-11-30)
+
+Decision: Every job config sets `binary_gcode = 0` after the presets and the overrides, and `binary_gcode` cannot be overridden (`parameter_not_allowed`). Do not break: the list of fixed values lives next to the denied keys in `domain/presets.py`.
+
+Why: Klipper reads only plain-text G-code, and the app reads the statistics and checks the moves in the text (R11). Recent PrusaSlicer presets can enable binary G-code (`.bgcode`), and an override could too (found by the independent review of the P4 backend, 2026-11-30).
+
+Alternatives rejected:
+
+- Leave it to the presets: a bundle exported from a printer profile with binary G-code would produce files the printer cannot read.
+- Refuse presets that enable it: the owner would have to edit PrusaSlicer presets that work for other printers.

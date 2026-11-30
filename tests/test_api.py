@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -14,9 +16,18 @@ from fastapi.testclient import TestClient
 from pocketslicer.api import create_app
 from pocketslicer.config import load_settings
 from pocketslicer.domain.jobs import SliceError
+from pocketslicer.domain.presets import PresetType, preset_id
 from pocketslicer.ports import SendError, SliceOutcome, UploadOutcome
 from pocketslicer.store import JobStore
 
+FIXTURES = Path(__file__).resolve().parent.parent / "engine" / "test" / "fixtures"
+BUNDLE = "bundle-invented.ini"
+NAMES = {
+    PresetType.PRINTER: "Invented Printer 220",
+    PresetType.FILAMENT: "Invented PLA",
+    PresetType.PRINT: "Invented 0.20mm",
+}
+IDS = {t.value: preset_id(BUNDLE, t, n) for t, n in NAMES.items()}
 STL = b"solid invented\nendsolid invented\n"
 GCODE = (
     "G28\nG1 X1 Y1\n; filament used [mm] = 100.0\n; filament used [g] = 0.3\n"
@@ -62,7 +73,7 @@ class Env:
     def __init__(self, tmp_path: Path, env: dict[str, str] | None = None) -> None:
         self.profiles = tmp_path / "profiles"
         self.profiles.mkdir()
-        (self.profiles / "invented.ini").write_text("layer_height = 0.2\n", encoding="utf-8")
+        shutil.copy(FIXTURES / BUNDLE, self.profiles / BUNDLE)
         (self.profiles / "notes.txt").write_text("not a profile", encoding="utf-8")
         base = {
             "MOONRAKER_URL": "http://printer.example.lan:7125",
@@ -91,11 +102,25 @@ def client(env: Env) -> Iterator[TestClient]:
         yield c
 
 
+def form(
+    overrides: Mapping[str, object] | None = None, ids: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """Form fields of a job: preset ids (the fixture's by default) and overrides."""
+    fields = {**IDS, **(ids or {})}
+    if overrides is not None:
+        fields["overrides"] = json.dumps(overrides)
+    return fields
+
+
 def submit(
-    client: TestClient, names: list[str], profile: str = "invented.ini", data: bytes = STL
+    client: TestClient,
+    names: list[str],
+    data: bytes = STL,
+    overrides: Mapping[str, object] | None = None,
+    ids: Mapping[str, str] | None = None,
 ) -> Any:
     files = [("files", (n, data, "application/octet-stream")) for n in names]
-    return client.post("/api/jobs", data={"profile": profile}, files=files)
+    return client.post("/api/jobs", data=form(overrides, ids), files=files)
 
 
 def wait_final(client: TestClient, job_id: str) -> dict[str, Any]:
@@ -122,8 +147,10 @@ def test_config_never_exposes_api_key(tmp_path: Path) -> None:
             assert "invented-secret-value" not in c.get(path).text
 
 
-def test_profiles_lists_only_ini(client: TestClient) -> None:
-    assert client.get("/api/profiles").json() == {"profiles": ["invented.ini"]}
+def test_profiles_lists_presets_by_type(client: TestClient) -> None:
+    assert client.get("/api/profiles").json() == {
+        t.value: [{"id": IDS[t.value], "name": n}] for t, n in NAMES.items()
+    }
 
 
 def test_happy_path_two_models(client: TestClient, env: Env) -> None:
@@ -151,20 +178,20 @@ def test_happy_path_two_models(client: TestClient, env: Env) -> None:
 
 
 @pytest.mark.parametrize(
-    ("names", "profile", "status", "code"),
+    ("names", "ids", "status", "code"),
     [
-        ([], "invented.ini", 400, "invalid_request"),
-        (["a.stl"], "missing.ini", 400, "unknown_profile"),
-        (["a.stl"], "../invented.ini", 400, "unknown_profile"),
-        (["a.stl"], "notes.txt", 400, "unknown_profile"),
-        (["a.obj"], "invented.ini", 400, "unsupported_file_type"),
-        (["a.stl", "b.stl", "c.stl", "d.stl"], "invented.ini", 400, "too_many_files"),
+        ([], {}, 400, "invalid_request"),
+        (["a.stl"], {"printer": "missing"}, 400, "unknown_preset"),
+        (["a.stl"], {"printer": IDS["filament"]}, 400, "unknown_preset"),  # wrong type
+        (["a.stl"], {"print": "../bundle-invented.ini"}, 400, "unknown_preset"),
+        (["a.obj"], {}, 400, "unsupported_file_type"),
+        (["a.stl", "b.stl", "c.stl", "d.stl"], {}, 400, "too_many_files"),
     ],
 )
 def test_job_validation(
-    client: TestClient, names: list[str], profile: str, status: int, code: str | None
+    client: TestClient, names: list[str], ids: dict[str, str], status: int, code: str | None
 ) -> None:
-    r = submit(client, names, profile)
+    r = submit(client, names, ids=ids)
     assert r.status_code == status
     if code:
         assert r.json() == {"error": code}
@@ -232,7 +259,7 @@ def test_retention_cleanup(client: TestClient, env: Env) -> None:
 
 
 def test_retention_zero_keeps_everything(env: Env) -> None:
-    job = env.store.create("invented.ini", ["a.stl"])
+    job = env.store.create({}, {}, ["a.stl"], "")
     job.fail(SliceError.NO_OUTPUT, env.clock.now)
     env.clock.now += timedelta(days=365)
     assert env.store.cleanup(0) == 0 and env.store.get(job.id) is not None

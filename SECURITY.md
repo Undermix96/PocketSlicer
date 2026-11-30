@@ -14,8 +14,14 @@ What the app does:
 
 - Runs as a non-root user (uid 10001). `compose.example.yaml` adds a read-only root filesystem,
   no Linux capabilities and `no-new-privileges`.
-- Calls PrusaSlicer only as a separate process with sanitized file names; profile names must match
-  a file in the profiles folder.
+- Calls PrusaSlicer only as a separate process with sanitized file names, using one generated
+  config file per job. Presets must exist in a bundle in the profiles folder.
+- Never passes post-processing scripts or print host settings from a bundle to the engine, never
+  returns them through the API and never logs preset names or values (D23).
+- Checks every changed setting against a schema generated from the PrusaSlicer source before
+  slicing (type, allowed values, limits), because the engine silently replaces some invalid values
+  (D24). Text settings such as custom G-code stay free text: anyone who can open the page can
+  change what is sent to the printer, as with any slicer.
 - Limits upload size, number of files, queued jobs and slicing time (settings in `.env`).
 - Never returns the Moonraker API key through the API. Keep it in `.env` or a Docker secret
   (`MOONRAKER_API_KEY_FILE`), never in the image.

@@ -16,7 +16,14 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
 def _job() -> Job:
-    return Job(id="a" * 32, created_at=NOW, profile="p.ini", models=["m.stl"], gcode_name="m.gcode")
+    return Job(
+        id="a" * 32,
+        created_at=NOW,
+        presets={},
+        overrides={},
+        models=["m.stl"],
+        gcode_name="m.gcode",
+    )
 
 
 # --- CLI arguments -------------------------------------------------------------------------

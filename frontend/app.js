@@ -1,4 +1,4 @@
-// PocketSlicer prototype UI (P2). Talks only to the REST API (D2); every visible text comes from
+// PocketSlicer prototype UI (P2, presets and overrides P4). Talks only to the REST API (D2); every visible text comes from
 // i18n/<lang>.json (D18). No build step, no dependencies.
 "use strict";
 
@@ -48,12 +48,12 @@ async function api(path, options = {}) {
   } catch {
     body = null;
   }
-  if (!res.ok) return { ok: false, error: body?.error ?? "unknown_error" };
+  if (!res.ok) return { ok: false, error: body?.error ?? "unknown_error", parameter: body?.parameter };
   return { ok: true, body };
 }
 
-function showError(el, code) {
-  el.textContent = tr(`error_${code}`);
+function showError(el, code, vars = {}) {
+  el.textContent = tr(`error_${code}`, vars);
   el.hidden = false;
 }
 
@@ -90,35 +90,204 @@ function renderWarnings() {
   box.hidden = false;
 }
 
-async function loadProfiles() {
-  const select = $("profile");
-  select.replaceChildren();
+// --- Presets (D22) and parameter overrides (D23) ---------------------------------------------
+
+const PRESET_TYPES = ["printer", "filament", "print"];
+let params = [];
+let presetValues = {};
+let valuesRequest = 0;
+
+async function loadPresets() {
   const res = await api("/api/profiles");
-  const names = res.ok ? res.body.profiles : [];
-  if (names.length === 0) {
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = tr(res.ok ? "no_profiles" : "error_profiles_dir_unreadable");
-    select.append(opt);
-    select.disabled = true;
+  let missing = !res.ok;
+  for (const type of PRESET_TYPES) {
+    const select = $(`preset-${type}`);
+    select.replaceChildren();
+    const presets = res.ok ? res.body[type] ?? [] : [];
+    if (presets.length === 0) missing = true;
+    for (const preset of presets) {
+      const opt = document.createElement("option");
+      opt.value = preset.id;
+      opt.textContent = preset.name;
+      select.append(opt);
+    }
+    select.disabled = presets.length === 0;
+  }
+  if (missing) {
+    $("presets-help").textContent = tr(res.ok ? "no_presets" : `error_${res.error}`);
+    $("presets-help").className = "error";
     $("slice").disabled = true;
     return;
   }
-  for (const name of names) {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = name;
-    select.append(opt);
+  await loadValues();
+}
+
+function selectedPresets() {
+  return Object.fromEntries(PRESET_TYPES.map((type) => [type, $(`preset-${type}`).value]));
+}
+
+// Display value of a preset value: first item of a per-extruder list, number without "%".
+function displayValue(param, raw) {
+  let value = String(raw ?? "");
+  if (param.list) value = value.split(",")[0].trim();
+  if (param.input === "percent") value = value.replace(/%$/, "");
+  return value;
+}
+
+function fieldValue(param) {
+  const el = $(`param-${param.key}`);
+  return param.input === "checkbox" ? (el.checked ? "1" : "0") : el.value.trim();
+}
+
+function isChanged(param) {
+  const now = fieldValue(param);
+  const before = displayValue(param, presetValues[param.key]);
+  if (param.input === "number" || param.input === "percent") {
+    return now === "" || Number(now) !== Number(before);
+  }
+  return now !== before;
+}
+
+// The override sent to the backend, in PrusaSlicer's written form (strings only, D24).
+function overrideValue(param) {
+  const value = fieldValue(param);
+  if (param.input === "percent") return `${value}%`;
+  if (param.list) {
+    const items = String(presetValues[param.key]).split(",").map((s) => s.trim());
+    items[0] = value; // P4 edits the first extruder only (R14)
+    return items.join(",");
+  }
+  return value;
+}
+
+function markChanged(param) {
+  const mark = $(`param-${param.key}-changed`);
+  if (mark) mark.hidden = !isChanged(param);
+  $(`param-${param.key}`).removeAttribute("aria-invalid");
+}
+
+function buildField(param) {
+  const wrap = document.createElement("div");
+  wrap.className = "field";
+  const id = `param-${param.key}`;
+  const changed = document.createElement("span");
+  changed.id = `${id}-changed`;
+  changed.className = "changed";
+  changed.textContent = ` (${tr("param_changed")})`;
+  changed.hidden = true;
+  let input;
+  if (param.input === "checkbox") {
+    const label = document.createElement("label");
+    label.className = "check";
+    input = document.createElement("input");
+    input.type = "checkbox";
+    label.append(input, document.createTextNode(tr(`param_${param.key}`)), changed);
+    wrap.append(label);
+  } else {
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.append(document.createTextNode(tr(`param_${param.key}`)), changed);
+    if (param.input === "select") {
+      input = document.createElement("select");
+      for (const value of param.options) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = tr(`${param.key}_${value}`);
+        input.append(opt);
+      }
+    } else {
+      input = document.createElement("input");
+      input.type = "number";
+      input.inputMode = "decimal";
+      for (const attr of ["min", "max", "step"]) {
+        if (param[attr] !== undefined) input.setAttribute(attr, param[attr]);
+      }
+    }
+    wrap.append(label, input);
+  }
+  input.id = id;
+  input.addEventListener("input", () => markChanged(param));
+  input.addEventListener("change", () => markChanged(param));
+  return wrap;
+}
+
+function fillFields() {
+  for (const param of params) {
+    const el = $(`param-${param.key}`);
+    const field = el.closest(".field");
+    const present = presetValues[param.key] !== undefined;
+    field.hidden = !present; // a key the presets do not have cannot be overridden
+    if (!present) continue;
+    const value = displayValue(param, presetValues[param.key]);
+    if (param.input === "checkbox") {
+      el.checked = value === "1";
+    } else {
+      if (param.input === "select" && ![...el.options].some((o) => o.value === value)) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = value;
+        el.append(opt);
+      }
+      el.value = value;
+    }
+    markChanged(param);
   }
 }
 
-function setBusy(busy) {
-  $("slice").disabled = busy;
+// Slicing needs the values of the presets now selected: overrides are computed from them, and a
+// list parameter keeps their other items (independent review 2026-11-30).
+let valuesReady = false;
+let busy = false;
+
+function updateSlice() {
+  $("slice").disabled = busy || !valuesReady;
+}
+
+async function loadValues() {
+  const request = ++valuesRequest;
+  valuesReady = false;
+  updateSlice();
+  $("params").disabled = true;
+  $("params-state").textContent = tr("params_loading");
+  const query = new URLSearchParams(selectedPresets());
+  const res = await api(`/api/profiles/values?${query}`);
+  if (request !== valuesRequest) return; // a newer selection is loading
+  if (!res.ok) {
+    $("params-state").textContent = tr(`error_${res.error}`);
+    return;
+  }
+  presetValues = res.body.values;
+  fillFields();
+  $("params-state").textContent = "";
+  $("params").disabled = false;
+  valuesReady = true;
+  updateSlice();
+}
+
+async function loadParams() {
+  const res = await fetch("params.json");
+  params = (await res.json()).parameters;
+  $("param-fields").replaceChildren(...params.map(buildField));
+}
+
+function collectOverrides() {
+  const overrides = {};
+  for (const param of params) {
+    if (presetValues[param.key] === undefined || !isChanged(param)) continue;
+    overrides[param.key] = overrideValue(param);
+  }
+  return overrides;
+}
+
+function setBusy(value) {
+  busy = value;
+  updateSlice();
   $("slice").textContent = tr(busy ? "slice_button_busy" : "slice_button");
 }
 
 async function submitJob(event) {
   event.preventDefault();
+  if (busy || !valuesReady) return; // e.g. Enter in a field while preset values load
   const formError = $("form-error");
   formError.hidden = true;
   const files = $("files").files;
@@ -127,13 +296,20 @@ async function submitJob(event) {
     return;
   }
   const data = new FormData();
-  data.append("profile", $("profile").value);
+  for (const [type, id] of Object.entries(selectedPresets())) data.append(type, id);
+  data.append("overrides", JSON.stringify(collectOverrides()));
   for (const f of files) data.append("files", f, f.name);
   setBusy(true);
   const res = await api("/api/jobs", { method: "POST", body: data });
   if (!res.ok) {
     setBusy(false);
-    showError(formError, res.error);
+    const field = res.parameter ? $(`param-${res.parameter}`) : null;
+    const label = field ? tr(`param_${res.parameter}`) : res.parameter ?? "";
+    showError(formError, res.error, { parameter: label });
+    if (field) {
+      field.setAttribute("aria-invalid", "true");
+      field.focus();
+    }
     return;
   }
   currentJob = res.body.id;
@@ -220,7 +396,10 @@ async function init() {
     $("files-help").textContent = tr("files_help", { max_files: config.max_files, max_mb: config.max_upload_mb });
   }
   renderWarnings();
-  await loadProfiles();
+  await loadParams();
+  await loadPresets();
+  for (const type of PRESET_TYPES) $(`preset-${type}`).addEventListener("change", loadValues);
+  $("params-reset").addEventListener("click", fillFields);
   $("job-form").addEventListener("submit", submitJob);
   $("upload").addEventListener("click", () => send(false));
   $("upload-print").addEventListener("click", () => send(true));
