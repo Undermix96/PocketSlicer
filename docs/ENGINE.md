@@ -40,6 +40,18 @@ Each value below says whether it was **measured** (and by whom, when) or is an *
 `JOBS=3` left headroom: D6 estimates about 10 GB of free RAM on the host before a build, so about
 6.5 GB would remain at the peak (estimate). A higher value could shorten the build; not tried.
 
+### Release builds on GitHub Actions (run 46455234338, 2026-11-30, `JOBS=4`, commit `3be5049`)
+
+| Measure | amd64 (`ubuntu-24.04`) | arm64 (`ubuntu-24.04-arm`) |
+| --- | --- | --- |
+| Engine build (`runtime` target) | 2506 s | 2061 s |
+| Runner root disk | 145 GB, 110 GB free after cleanup | 145 GB, 115 GB free after cleanup |
+| Disk used by the build | about 5 GB | about 4 GB |
+
+Measured from the job logs. The whole release run (plan, engines, app tests on both
+architectures, publish) took about 49 minutes. Sources tarball of that build: 452,546,179
+bytes. GMP, MPFR and GLEW are fetched from mirrors (R12).
+
 The sources tarball is far below GitHub's release asset limit: each file must be under 2 GiB, with
 no limit on the release total (checked 2026-11-30,
 [`research/2026-11-30-release-limits.md`](research/2026-11-30-release-limits.md)).
