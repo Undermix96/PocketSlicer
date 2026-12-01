@@ -12,7 +12,8 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from pocketslicer.domain.cli_args import build_slice_args, classify_result
+from pocketslicer.domain.cli_args import build_slice_args, classify_result, engine_reason
+from pocketslicer.domain.jobs import SliceError
 from pocketslicer.ports import SliceOutcome
 
 log = logging.getLogger(__name__)
@@ -75,12 +76,22 @@ class PrusaSlicerCli:
         (workdir / "engine.log").write_text(log_tail, encoding="utf-8")
         exit_code = proc.returncode
         error = classify_result(exit_code, timed_out, gcode_is_usable(output), log_tail)
-        log.info(
-            "slice finished: models=%d exit=%s timed_out=%s error=%s seconds=%.1f",
+        if error is None:
+            log.info("slice done: models=%d exit=%s seconds=%.1f", len(models), exit_code, seconds)
+            return SliceOutcome(error=None, exit_code=exit_code, seconds=seconds)
+        # The reason is sanitized (no paths, no file names), so it may go to the app log (D26).
+        # Do not break: a 3MF names its objects freely inside the file (even personal names) and
+        # the engine quotes them, so for 3MF jobs the reason is shown to the user but not logged.
+        reason = engine_reason(log_tail, [m.name for m in models])
+        has_3mf = any(m.suffix.lower() == ".3mf" for m in models)
+        log.warning(
+            "slice failed: error=%s models=%d exit=%s timed_out=%s seconds=%.1f reason=%s",
+            error.value,
             len(models),
             exit_code,
             timed_out,
-            error,
             seconds,
+            "withheld (3mf)" if has_3mf and reason else reason or "none",
         )
-        return SliceOutcome(error=error, exit_code=exit_code, seconds=seconds)
+        detail = reason if error is SliceError.SLICE_REJECTED else None
+        return SliceOutcome(error=error, exit_code=exit_code, seconds=seconds, detail=detail)

@@ -22,6 +22,8 @@ class SliceError(StrEnum):
     ENGINE_TIMEOUT = "engine_timeout"
     NO_OUTPUT = "no_output"
     ENGINE_FAILED = "engine_failed"
+    # PrusaSlicer refused the settings or the plate (D26), e.g. layer height above the nozzle.
+    SLICE_REJECTED = "slice_rejected"
 
 
 class InvalidTransitionError(Exception):
@@ -48,6 +50,8 @@ class Job:
     gcode_name: str
     state: JobState = JobState.QUEUED
     error: SliceError | None = None
+    # The engine's own reason, sanitized and untranslated (D26); only for SLICE_REJECTED.
+    error_detail: str | None = None
     finished_at: datetime | None = field(default=None)
 
     def _move(self, target: JobState) -> None:
@@ -62,9 +66,10 @@ class Job:
         self._move(JobState.DONE)
         self.finished_at = now
 
-    def fail(self, error: SliceError, now: datetime) -> None:
+    def fail(self, error: SliceError, now: datetime, detail: str | None = None) -> None:
         self._move(JobState.ERROR)
         self.error = error
+        self.error_detail = detail
         self.finished_at = now
 
     @property

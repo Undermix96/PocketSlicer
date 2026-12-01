@@ -141,6 +141,23 @@ def main() -> int:
         assert "M104 S222" in gcode
         return ", ".join(f"{k}={v}" for k, v in OVERRIDES.items())
 
+    @check("engine refusal shows PrusaSlicer's reason (D26)")
+    def _() -> str:
+        r = submit(APP, ["cube-20mm-invented.stl"], {"layer_height": "0.5"})
+        assert r.status_code == 202, r.text
+        job = wait(APP, r.json()["id"])
+        assert job["state"] == "error" and job["error"] == "slice_rejected", job
+        assert job["error_detail"] == "Layer height can't be greater than nozzle diameter", job
+        logs = subprocess.run(
+            [*COMPOSE, "logs", "--no-color", "pocketslicer"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert "slice failed: error=slice_rejected" in logs, logs[-2000:]
+        assert "cube-20mm-invented" not in logs and "/data/jobs" not in logs
+        return str(job["error_detail"])
+
     @check("invalid and unsafe overrides are refused with the parameter")
     def _() -> str:
         cases = [

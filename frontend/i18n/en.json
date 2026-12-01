@@ -120,5 +120,7 @@
   "fill_pattern_supportcubic": "Support cubic",
   "fill_pattern_lightning": "Lightning",
   "fill_pattern_zigzag": "Zig zag",
-  "warning_profile_preset_invalid": "A preset contains a value with a line break that cannot be used; slicing with it fails. Fix the preset in PrusaSlicer and export the bundle again."
+  "warning_profile_preset_invalid": "A preset contains a value with a line break that cannot be used; slicing with it fails. Fix the preset in PrusaSlicer and export the bundle again.",
+  "error_slice_rejected": "PrusaSlicer refused to slice with these settings or this plate. Check the changed settings (for example a layer height above the nozzle size) and that the models fit on the bed.",
+  "engine_detail": "PrusaSlicer says (in English): {detail}"
 }

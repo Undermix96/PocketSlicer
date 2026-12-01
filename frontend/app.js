@@ -23,7 +23,8 @@ function pickLanguage() {
 
 function tr(key, vars = {}) {
   let text = t[key] ?? t["unknown_error"] ?? key;
-  for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, v);
+  // A function replacement: "$&" or "$'" inside a value (engine text, D26) must stay literal.
+  for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, () => String(v));
   return text;
 }
 
@@ -317,6 +318,10 @@ async function submitJob(event) {
   $("stats").hidden = true;
   $("actions").hidden = true;
   $("send-state").textContent = "";
+  // Nothing from the previous job stays visible while the new one is queued.
+  $("job-state").className = "state";
+  $("job-state").textContent = tr("state_queued");
+  $("job-detail").hidden = true;
   poll();
 }
 
@@ -332,11 +337,16 @@ async function poll() {
   if (!res.ok) {
     setBusy(false);
     $("job-state").textContent = tr(`error_${res.error}`);
+    $("job-detail").hidden = true; // a detail belongs to a job state, not to this error
     return;
   }
   const job = res.body;
   const stateEl = $("job-state");
   stateEl.className = "state";
+  const detailEl = $("job-detail");
+  // The engine's own reason, untranslated (D26), shown under the translated error.
+  detailEl.hidden = !job.error_detail;
+  detailEl.textContent = job.error_detail ? tr("engine_detail", { detail: job.error_detail }) : "";
   if (job.state === "queued" || job.state === "slicing") {
     stateEl.textContent = tr(`state_${job.state}`);
     setTimeout(poll, POLL_MS);

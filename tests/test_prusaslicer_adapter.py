@@ -162,3 +162,67 @@ async def test_real_engine_bundle_with_overrides(tmp_path: Path) -> None:
     assert "M104 S222" in out.read_text(encoding="utf-8")
     log_text = (tmp_path / "engine.log").read_text(encoding="utf-8")
     assert "substituted" not in log_text
+
+
+async def test_refusal_carries_a_sanitized_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    monkeypatch.setenv("FAKE_MODE", "rejected")
+    model = tmp_path / "Private Name.stl"
+    model.write_text("solid invented\nendsolid invented\n", encoding="utf-8")
+    with caplog.at_level(logging.INFO):
+        outcome = await PrusaSlicerCli(FAKE, timeout_s=30).slice(
+            tmp_path / "p.ini", [model], tmp_path / "out.gcode", tmp_path
+        )
+    assert outcome.error is SliceError.SLICE_REJECTED
+    assert outcome.detail == "Object <model> is outside of the print volume."
+    assert "slice failed: error=slice_rejected" in caplog.text
+    assert "Private Name" not in caplog.text and str(tmp_path) not in caplog.text
+
+
+async def test_config_error_is_a_refusal_without_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    with caplog.at_level(logging.INFO):
+        error, _ = await _run(tmp_path, "config_invalid", monkeypatch=monkeypatch)
+    assert error is SliceError.SLICE_REJECTED
+    assert "reason=Error while reading config file <path>" in caplog.text
+    assert str(tmp_path) not in caplog.text
+
+
+async def test_other_failures_log_a_reason_but_carry_no_detail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    monkeypatch.setenv("FAKE_MODE", "bad_model")
+    with caplog.at_level(logging.INFO):
+        outcome = await PrusaSlicerCli(FAKE, timeout_s=30).slice(
+            tmp_path / "p.ini", _models(tmp_path, 1), tmp_path / "out.gcode", tmp_path
+        )
+    assert outcome.error is SliceError.MODEL_INVALID and outcome.detail is None
+    assert "reason=<path>: Loading of a model file failed." in caplog.text
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not REAL, reason="real PrusaSlicer binary not available")
+async def test_real_engine_refusal_reason(tmp_path: Path) -> None:
+    # Owner's P4 test (2026-12-01): a layer height above the nozzle gives exit 0 and no G-code.
+    from pocketslicer.domain.presets import PresetType, job_config, merge, parse_bundle, render_ini
+
+    text = (FIXTURES / "bundle-invented.ini").read_text(encoding="utf-8")
+    presets = {p.type: p.values for p in parse_bundle(text, "bundle-invented.ini").presets}
+    base = merge(
+        presets[PresetType.PRINTER], presets[PresetType.FILAMENT], presets[PresetType.PRINT]
+    )
+    config = tmp_path / "config.ini"
+    config.write_text(render_ini(job_config(base, {"layer_height": "0.5"})), encoding="utf-8")
+    outcome = await PrusaSlicerCli(timeout_s=300).slice(
+        config, [FIXTURES / "cube-20mm-invented.stl"], tmp_path / "out.gcode", tmp_path
+    )
+    assert outcome.error is SliceError.SLICE_REJECTED
+    assert outcome.detail == "Layer height can't be greater than nozzle diameter"

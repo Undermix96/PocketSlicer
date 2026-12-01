@@ -272,3 +272,20 @@ def test_leftover_folders_removed_at_start(tmp_path: Path) -> None:
     stale.mkdir(parents=True)
     with TestClient(create_app(e.settings, e.engine, e.printer, e.store)):
         assert not stale.exists()
+
+
+def test_refusal_reason_is_in_the_job_view(client: TestClient, env: Env) -> None:
+    class Refusing(FakeEngine):
+        async def slice(
+            self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+        ) -> SliceOutcome:
+            return SliceOutcome(
+                error=SliceError.SLICE_REJECTED, exit_code=0, seconds=0.0, detail="Too tall."
+            )
+
+    e = env
+    with TestClient(create_app(e.settings, Refusing(), e.printer, e.store)) as c:
+        job = wait_final(c, submit(c, ["a.stl"]).json()["id"])
+    assert job["error"] == "slice_rejected" and job["error_detail"] == "Too tall."
+    ok = wait_final(client, submit(client, ["b.stl"]).json()["id"])
+    assert ok["error_detail"] is None

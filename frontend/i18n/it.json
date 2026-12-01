@@ -120,5 +120,7 @@
   "fill_pattern_supportcubic": "Cubico per supporti",
   "fill_pattern_lightning": "Fulmine",
   "fill_pattern_zigzag": "Zig zag",
-  "warning_profile_preset_invalid": "Un preset contiene un valore con un ritorno a capo che non si può usare: lo slicing con quel preset fallisce. Correggi il preset in PrusaSlicer ed esporta di nuovo il pacchetto."
+  "warning_profile_preset_invalid": "Un preset contiene un valore con un ritorno a capo che non si può usare: lo slicing con quel preset fallisce. Correggi il preset in PrusaSlicer ed esporta di nuovo il pacchetto.",
+  "error_slice_rejected": "PrusaSlicer ha rifiutato lo slicing con queste impostazioni o questo piano. Controlla le impostazioni cambiate (per esempio un'altezza layer più grande dell'ugello) e che i modelli stiano sul piano.",
+  "engine_detail": "Messaggio di PrusaSlicer (in inglese): {detail}"
 }

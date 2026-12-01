@@ -218,3 +218,16 @@ value or preset name is recorded here.
   first layer falls back to the built-in default (`M104 S200` instead of the preset's 210). The same
   empty form is written by PrusaSlicer for some keys (`filament_cost = `), so empty values in
   **presets** are passed through unchanged, while an empty **override** is refused (D24).
+
+#### Refusals with exit 0 (measured 2026-12-01, owner's bundle and invented bundle)
+
+- Owner's printer (0.4 mm nozzle): layer height 0.30 and 0.35 mm slice; **0.40 mm** gives exit 0, no
+  G-code and the last line `top_infill_extrusion_width=0.4 mm is too low to be printable at a layer
+  height 0.4 mm`; **0.50 mm** gives `Layer height can't be greater than nozzle diameter`. The preset's
+  `max_layer_height` (0.32) is not enforced: it only bounds variable layer height.
+- A bed smaller than the model: exit 0, no G-code, `All objects are outside of the print volume.`
+- Exit 1 while loading the job config: `Error while reading config file "<path>": ... Invalid value
+  provided for parameter <key>: <value>` or `Error: The composite configation is not valid: ...`.
+- The engine's last non-progress line is the reason in every case; a model load error is prefixed
+  by a Boost log stamp (`[time] [thread] [error]`). The app reports all of these as
+  `slice_rejected` with that line, sanitized (D26).

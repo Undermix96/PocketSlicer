@@ -189,3 +189,74 @@ def test_final_states_cannot_move(final: JobState) -> None:
 def test_queued_cannot_finish() -> None:
     with pytest.raises(InvalidTransitionError):
         _job().finish(NOW)
+
+
+# --- Engine refusal reason (D26) -----------------------------------------------------------
+
+from pocketslicer.domain.cli_args import engine_reason  # noqa: E402
+
+
+def test_reason_is_the_last_meaningful_line() -> None:
+    tail = "10 => Processing\nLayer height can't be greater than nozzle diameter\n90 => Export\n"
+    assert engine_reason(tail) == "Layer height can't be greater than nozzle diameter"
+    assert engine_reason("Slicing result exported to /data/x.gcode\n") is None
+    assert engine_reason("") is None
+
+
+def test_reason_has_no_paths_or_model_names() -> None:
+    # On-disk model names use only [A-Za-z0-9._-] (domain/names.py), so their paths have no blanks.
+    tail = (
+        "[2026-12-01 07:42:42.2] [0x00007d] [error]   Something is wrong with this ASCII STL! \n"
+        "/data/jobs/abc/models/Holiday_Photo_Frame.stl: Loading of a model file failed.\n"
+        'Error while reading config file "/data/my jobs/abc/config.ini": bad\n'
+        "Object holiday_photo_frame_stl is too tall.\n"
+    )
+    names = ["Holiday_Photo_Frame.stl"]
+    assert engine_reason(tail, names) == "Object <model> is too tall."  # G-code label form
+    lines = tail.splitlines()
+    assert engine_reason(lines[1], names) == "<path>: Loading of a model file failed."
+    assert engine_reason(lines[2], names) == "Error while reading config file <path>: bad"
+    first_three = "\n".join(tail.splitlines()[:3])
+    assert engine_reason(first_three, names) == "Error while reading config file <path>: bad"
+    assert engine_reason(tail.splitlines()[0], names) == "Something is wrong with this ASCII STL!"
+    assert engine_reason("speed 100 mm/s and/or more", names) == "speed 100 mm/s and/or more"
+
+
+def test_reason_is_bounded_and_printable() -> None:
+    reason = engine_reason("x\x00y" + "z" * 1000)
+    assert reason is not None and len(reason) == 300 and "\x00" not in reason
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "output_ok", "tail", "expected"),
+    [
+        (
+            0,
+            False,
+            "Layer height can't be greater than nozzle diameter\n",
+            SliceError.SLICE_REJECTED,
+        ),
+        (0, False, "", SliceError.NO_OUTPUT),
+        (0, False, "10 => Processing\n", SliceError.NO_OUTPUT),
+        (1, False, "Error: The composite configation is not valid: x\n", SliceError.SLICE_REJECTED),
+        (
+            1,
+            False,
+            "Invalid value provided for parameter layer_height: abc\n",
+            SliceError.SLICE_REJECTED,
+        ),
+        (1, False, "a.stl: Loading of a model file failed.\n", SliceError.MODEL_INVALID),
+        (1, False, "something else\n", SliceError.ENGINE_FAILED),
+        (0, True, "anything\n", None),
+    ],
+)
+def test_refusals_are_classified(
+    exit_code: int, output_ok: bool, tail: str, expected: SliceError | None
+) -> None:
+    assert classify_result(exit_code, False, output_ok, tail) is expected
+
+
+def test_reason_path_edge_cases() -> None:
+    # Second review: a lone slash is not a path; single-quoted paths keep nothing of the path.
+    assert engine_reason("width 0.4 / layer height") == "width 0.4 / layer height"
+    assert engine_reason("cannot open '/x/a b.stl' now") == "cannot open <path> now"

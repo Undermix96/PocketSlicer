@@ -16,6 +16,8 @@ class SliceOutcome:
     error: SliceError | None
     exit_code: int | None
     seconds: float
+    # Sanitized engine reason (D26); set only for SliceError.SLICE_REJECTED.
+    detail: str | None = None
 
     @property
     def ok(self) -> bool:

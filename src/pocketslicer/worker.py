@@ -73,4 +73,4 @@ class SliceWorker:
         if outcome.error is None:
             job.finish(self._store.now())
         else:
-            job.fail(outcome.error, self._store.now())
+            job.fail(outcome.error, self._store.now(), outcome.detail)

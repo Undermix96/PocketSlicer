@@ -293,3 +293,14 @@ Alternatives rejected:
 
 - Leave it to the presets: a bundle exported from a printer profile with binary G-code would produce files the printer cannot read.
 - Refuse presets that enable it: the owner would have to edit PrusaSlicer presets that work for other printers.
+
+## D26 — Engine refusals are shown with PrusaSlicer's own reason (2026-12-01)
+
+Decision: When PrusaSlicer refuses a job (exit 0 without G-code, or exit 1 while loading or validating the job config), the job fails with the code `slice_rejected` and carries the engine's last message as `error_detail`, untranslated and sanitized: paths become `<path>` (quoted paths up to the closing quote), model file names and their G-code label form (`cube.stl`, `cube_stl`) become `<model>` in one pass, at most 300 characters. Bare stems are not replaced, so a model named `Layer.stl` cannot turn "Layer height" into "<model> height"; on-disk model names use only `[A-Za-z0-9._-]`, so their paths hold no blanks. The reason may name a print setting and its value (for example `Invalid value provided for parameter layer_height: abc`): settings are not personal data. Do not break: for jobs with a 3MF model the reason is never written to the container log (`reason=withheld (3mf)`), because a 3MF names its objects freely inside the file and the engine quotes those names; the page still shows it to the user who uploaded the file. The page shows it under the translated error. Every failed slice also writes a `slice failed` warning to the container log with the error code, exit code and the same sanitized reason. This is a narrow exception to D18 (the API returns codes, not display text): the engine's text cannot be translated, and it names the exact setting.
+
+Why: Found in the owner's P4 test on 2026-12-01: a layer height of 0.4 mm and more gave only "no G-code produced", while PrusaSlicer had said why (extrusion width too low for the layer height; layer height above the nozzle diameter). The owner asked for the reason in the page and for less generic container logs.
+
+Alternatives rejected:
+
+- A translated code per known message: PrusaSlicer has hundreds of validation messages; the list would always be incomplete.
+- Show the raw engine log: it holds paths and model names, and it is long.

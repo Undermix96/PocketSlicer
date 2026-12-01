@@ -84,6 +84,7 @@ def job_view(job: Job, store: JobStore) -> dict[str, Any]:
         "id": job.id,
         "state": job.state.value,
         "error": job.error.value if job.error else None,
+        "error_detail": job.error_detail,
         "presets": job.presets,
         "overrides": job.overrides,
         "models": job.models,
@@ -298,7 +299,9 @@ def create_app(
             store.discard(job.id)
             return failure
         worker.submit(job.id)
-        log.info("job created: models=%d bytes=%d", len(model_names), total)
+        log.info(
+            "job created: models=%d bytes=%d overrides=%d", len(model_names), total, len(checked)
+        )
         return {"id": job.id}
 
     @app.get("/api/jobs/{job_id}", response_model=None)
