@@ -408,3 +408,25 @@ differ here. D23 lets users change every parameter; the UI only chooses what it 
 Alternatives rejected:
 
 - Refuse them as `parameter_not_allowed`: narrows D23 for keys that are not a security risk.
+
+## D32 — Threat model during development: trusted LAN, good-faith users (2026-12-01)
+
+Decision: Until the app is made publishable, it runs only on a LAN (or behind a VPN, D10) used by
+people the owner trusts, some of them not technical. Reviews and independent verifications fix
+every bug that a good-faith user could hit and that breaks the program or produces a wrong print.
+Security weaknesses that matter only if the app is exposed online or attacked on purpose are not
+fixed now: they are recorded in `private/security-backlog.md` (gitignored, never committed) with
+how they could be abused and a fix idea, and fixed before publication. Making the app publishable
+(P6 and later, with D10 revisited) includes several security audit rounds that start from that
+backlog. Do not break: the security boundaries that protect good-faith users stay (D23 denied keys,
+D24 value validation, D25 plain-text G-code, D26 and the log privacy rules).
+
+Why: Owner's choice on 2026-12-01. Edge cases that need a malicious actor cost time now and do
+not change what a trusted LAN user experiences; recording them keeps them from being lost.
+
+Alternatives rejected:
+
+- Fix every security edge case found now: slows the prototypes for threats outside the current
+  deployment.
+- Ignore them until publication: they would be rediscovered or forgotten.
+- Keep the backlog in the public repo: it would list open weaknesses of running installations.
