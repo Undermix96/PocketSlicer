@@ -430,3 +430,18 @@ Alternatives rejected:
   deployment.
 - Ignore them until publication: they would be rediscovered or forgotten.
 - Keep the backlog in the public repo: it would list open weaknesses of running installations.
+
+## D33 — `first_layer_height` in percent is left to the engine (2026-12-01)
+
+Decision: A `first_layer_height` override with `%` is accepted by the backend like any valid
+float-or-percent value (D24). The engine refuses it (measured: 50 % and 150 % with a 0.4 mm nozzle give
+`First layer height can't be greater than nozzle diameter`, docs/ENGINE.md §3.8) and the page shows
+that reason (D26).
+
+Why: Owner's choice on 2026-12-01: no wrong print can result, and the engine's message names the
+setting.
+
+Alternatives rejected:
+
+- Refuse `%` for `first_layer_height` in the backend with a translated error: one more special
+  case for a value the engine already refuses.
