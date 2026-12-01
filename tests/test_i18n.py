@@ -66,6 +66,20 @@ def test_every_job_state_is_translated() -> None:
         assert not missing, (lang, sorted(missing))
 
 
+def test_every_viewer_type_has_a_label_and_a_colour() -> None:
+    # P5: the legend shows a translated name (never colour alone) and a colour token per type.
+    gcode = (ROOT / "frontend" / "viewer" / "gcode.js").read_text(encoding="utf-8")
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    table = gcode.split("const TYPE_SLUGS")[1].split("};")[0]
+    slugs = set(re.findall(r':\s*"([a-z_]+)",?\n', table))
+    slugs.add("other")
+    assert len(slugs) > 10
+    for lang in ("en", "it"):
+        missing = {f"type_{slug}" for slug in slugs} - set(_load(lang))
+        assert not missing, (lang, sorted(missing))
+    assert not {s for s in slugs if f"--viewer-type-{s}:" not in css}
+
+
 def test_placeholders_match() -> None:
     en, it = _load("en"), _load("it")
     for key, text in en.items():
@@ -75,8 +89,10 @@ def test_placeholders_match() -> None:
 def test_frontend_uses_only_known_static_keys() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
-    used = set(re.findall(r'data-i18n="([a-z_]+)"', html))
+    used = set(re.findall(r'data-i18n(?:-label)?="([a-z_]+)"', html))
     used |= set(re.findall(r'tr\("([a-z_]+)"', js))
+    for viewer in sorted((ROOT / "frontend" / "viewer").glob("*.js")):
+        used |= set(re.findall(r'tr\("([a-z_]+)"', viewer.read_text(encoding="utf-8")))
     keys = set(_load("en"))
     assert used and used <= keys, sorted(used - keys)
 

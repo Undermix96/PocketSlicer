@@ -6,6 +6,10 @@
   <meta name="color-scheme" content="light dark">
   <title>PocketSlicer</title>
   <link rel="stylesheet" href="styles.css">
+  <!-- three.js is vendored (D29); the viewers import it by these names, as a bundler would. -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -49,7 +53,7 @@
                aria-describedby="files-help">
         <p id="files-help" class="help"></p>
       </div>
-      <button id="slice" type="submit" class="primary" data-i18n="slice_button"></button>
+      <button id="slice" type="submit" class="primary" data-i18n="prepare_button"></button>
       <p id="form-error" class="error" role="alert" hidden></p>
     </form>
 
@@ -57,11 +61,29 @@
       <h2 id="job-title" data-i18n="job_title"></h2>
       <p id="job-state" class="state" role="status" aria-live="polite"></p>
       <p id="job-detail" class="help" hidden></p>
+      <p id="viewer-unavailable" class="help" data-i18n="viewer_unavailable" hidden></p>
+      <div id="plate-block" hidden>
+        <h3 data-i18n="plate_title"></h3>
+        <div id="plate-view" class="viewer"></div>
+        <p id="plate-help" class="help" data-i18n="viewer_help"></p>
+        <button id="slice-plate" type="button" class="primary" data-i18n="slice_button" disabled></button>
+      </div>
       <dl id="stats" class="stats" hidden>
         <dt data-i18n="stat_time"></dt><dd id="stat-time"></dd>
         <dt data-i18n="stat_filament_g"></dt><dd id="stat-g"></dd>
         <dt data-i18n="stat_filament_m"></dt><dd id="stat-m"></dd>
       </dl>
+      <div id="gcode-block" hidden>
+        <h3 data-i18n="gcode_title"></h3>
+        <div id="gcode-view" class="viewer"></div>
+        <div class="layer-control">
+          <button id="layer-down" type="button" data-i18n-label="layer_down">−</button>
+          <input id="layer" type="range" min="1" max="1" step="1" value="1" data-i18n-label="layer_slider" aria-describedby="layer-label">
+          <button id="layer-up" type="button" data-i18n-label="layer_up">+</button>
+        </div>
+        <p id="layer-label" role="status" aria-live="polite"></p>
+        <ul id="legend" class="legend" data-i18n-label="legend_title"></ul>
+      </div>
       <div id="actions" class="actions" hidden>
         <a id="download" class="button" href="#" download data-i18n="download_gcode"></a>
         <button id="upload" type="button" data-i18n="upload_button"></button>

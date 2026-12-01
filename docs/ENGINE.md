@@ -289,3 +289,12 @@ generated torus of 480,000 triangles (binary STL, 24 MB, not committed). Test VM
 - The schema generator strips `//` and `/* */` comments before parsing (2026-12-01): commented-out
   options (`infill_only_where_needed`, `pad_edge_radius`) and limits (`min = 0` of the two support
   contact distances) are no longer in `option_schema.json`.
+
+### 3.9 Viewer data on a large plate (measured 2026-12-01, e2e stack on the test VM)
+
+Invented torus (480,000 triangles) uploaded as a 4.5 MB 3MF, layer height 0.1 mm, 30 % infill,
+supports, invented 220 × 220 printer: prepare (conversion + arrangement) 7 s, slice 11 s, G-code
+13.1 MB. First `GET /preview` (parse and cache) 2.2 s, 1.9 MB; plate mesh 8.6 MB. In the desktop
+app's browser (with a GPU; indicative, not a phone): preview download 139 ms, decode 11 ms, building
+the layer view 165 ms (299 layers, 441,428 vertices), each layer change 2–3 ms; plate view 83 ms.
+The phone check is the owner's (R15).

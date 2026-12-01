@@ -8,8 +8,8 @@ VM from the repo root, after loading the engine image (D5, D6: no PrusaSlicer co
 | --- | --- |
 | `compose.e2e.yaml` | `pocketslicer` (with printer), `app-noprinter` (no `MOONRAKER_URL`, a bad value), `moonraker` (fake), `screens` (Playwright, profile `screens`). Ports on 127.0.0.1 only |
 | `fake_moonraker.py` | Fake Moonraker upload endpoint, checks the API key and checksum, records uploads |
-| `run_e2e.py` | The checks, PASS/FAIL each, exit 1 on any failure. Includes the P4 checks: presets from the invented bundle, the eight overrides in the G-code, refused values, no secret in responses |
-| `screenshots.py` | 390 and 1440 px, English and Italian: start, a refused setting, and the result after a slice with changed settings → `out/` (gitignored) |
+| `run_e2e.py` | The checks, PASS/FAIL each, exit 1 on any failure. Includes the P4 checks (presets from the invented bundle, the eight overrides in the G-code, refused values, no secret in responses) and the P5 checks: plate centres equal G-code centres (D27), preview layers equal `;LAYER_CHANGE` (D28), new settings re-arrange without a new upload, a part too large is refused before slicing |
+| `screenshots.py` | 390 and 1440 px, English and Italian: start, a refused setting, the plate, and the layer viewer after a settings change and a slice → `out/` (gitignored). Also checks that both viewers draw (software WebGL), that the page has no errors, and that the page's preview decoder reads the same data as `tests/preview_codec.py` |
 
 Commands (Git Bash or PowerShell):
 

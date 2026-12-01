@@ -1,5 +1,6 @@
-// PocketSlicer prototype UI (P2, presets and overrides P4). Talks only to the REST API (D2); every visible text comes from
-// i18n/<lang>.json (D18). No build step, no dependencies.
+// PocketSlicer prototype UI (P2, presets and overrides P4, viewers P5). Talks only to the REST API (D2); every visible
+// text comes from i18n/<lang>.json (D18). No build step; the viewers use vendored three.js through an import map (D29)
+// and are loaded on demand, so the page still slices without them.
 "use strict";
 
 const LANGS = ["en", "it"];
@@ -10,6 +11,13 @@ let t = {};
 let lang = "en";
 let config = null;
 let currentJob = null;
+let jobPrepared = false; // the engine converted the models: settings can change without upload (D27)
+let configPending = false; // settings changed while the job was busy
+let configTimer = 0;
+let jobConfigKey = ""; // the settings the current job was arranged with (JSON)
+let viewers = null; // the viewer/ui.js module; null until loaded or when unavailable
+let viewersLoading = null;
+const CONFIG_DEBOUNCE_MS = 700;
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,6 +42,9 @@ async function loadTranslations() {
   const res = await fetch(`i18n/${lang}.json`);
   t = await res.json();
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = tr(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-label]")) {
+    el.setAttribute("aria-label", tr(el.dataset.i18nLabel));
+  }
 }
 
 async function api(path, options = {}) {
@@ -208,7 +219,10 @@ function buildField(param) {
   }
   input.id = id;
   input.addEventListener("input", () => markChanged(param));
-  input.addEventListener("change", () => markChanged(param));
+  input.addEventListener("change", () => {
+    markChanged(param);
+    scheduleConfig();
+  });
   return wrap;
 }
 
@@ -263,6 +277,7 @@ async function loadValues() {
   $("params").disabled = false;
   valuesReady = true;
   updateSlice();
+  scheduleConfig();
 }
 
 async function loadParams() {
@@ -283,7 +298,7 @@ function collectOverrides() {
 function setBusy(value) {
   busy = value;
   updateSlice();
-  $("slice").textContent = tr(busy ? "slice_button_busy" : "slice_button");
+  $("slice").textContent = tr(busy ? "prepare_button_busy" : "prepare_button");
 }
 
 async function submitJob(event) {
@@ -299,6 +314,7 @@ async function submitJob(event) {
   const data = new FormData();
   for (const [type, id] of Object.entries(selectedPresets())) data.append(type, id);
   data.append("overrides", JSON.stringify(collectOverrides()));
+  const submittedKey = currentConfigKey();
   for (const f of files) data.append("files", f, f.name);
   setBusy(true);
   const res = await api("/api/jobs", { method: "POST", body: data });
@@ -314,6 +330,11 @@ async function submitJob(event) {
     return;
   }
   currentJob = res.body.id;
+  jobConfigKey = submittedKey;
+  jobPrepared = false;
+  configPending = false;
+  clearViewers();
+  $("plate-block").hidden = true;
   $("job").hidden = false;
   $("stats").hidden = true;
   $("actions").hidden = true;
@@ -325,12 +346,16 @@ async function submitJob(event) {
   poll();
 }
 
-async function poll() {
-  const res = await api(`/api/jobs/${currentJob}`);
+// Each timer carries the job it polls, so a timer left from an older job never starts a second
+// polling chain for the current one.
+async function poll(jobId = currentJob) {
+  if (!jobId || jobId !== currentJob) return; // the job was dropped or replaced
+  const res = await api(`/api/jobs/${jobId}`);
+  if (jobId !== currentJob) return; // a newer job or new files meanwhile
   if (!res.ok && res.error === "server_unreachable" && pollFailures < POLL_RETRIES) {
     // Network hiccup: keep polling for a while before giving up.
     pollFailures += 1;
-    setTimeout(poll, POLL_MS * 2);
+    setTimeout(() => poll(jobId), POLL_MS * 2);
     return;
   }
   pollFailures = 0;
@@ -349,26 +374,35 @@ async function poll() {
   detailEl.textContent = job.error_detail ? tr("engine_detail", { detail: job.error_detail }) : "";
   if (job.state === "preparing" || job.state === "queued" || job.state === "slicing") {
     stateEl.textContent = tr(`state_${job.state}`);
-    setTimeout(poll, POLL_MS);
-    return;
-  }
-  if (job.state === "ready" && !job.plate_error) {
-    // D27: the plate is arranged; this page slices it straight away (the viewer comes in P5).
-    const started = await api(`/api/jobs/${job.id}/slice`, { method: "POST" });
-    if (started.ok) {
-      stateEl.textContent = tr("state_queued");
-      setTimeout(poll, POLL_MS);
-      return;
-    }
-    setBusy(false);
-    stateEl.classList.add("error");
-    stateEl.textContent = tr(`error_${started.error}`);
+    $("slice-plate").disabled = true;
+    setTimeout(() => poll(jobId), POLL_MS);
     return;
   }
   setBusy(false);
+  // A job seen ready once keeps its converted models: later errors are slicing errors that new
+  // settings can fix; a job that fails before it is ever ready needs a new upload.
+  if (job.state === "ready") jobPrepared = true;
+  if (configPending) {
+    configPending = false;
+    if (currentConfigKey() !== jobConfigKey) {
+      // Settings changed while the job was busy: arrange again with them now.
+      sendConfig();
+      return;
+    }
+  }
   if (job.state === "ready") {
-    stateEl.classList.add("error");
-    stateEl.textContent = tr(`error_${job.plate_error}`);
+    if (viewers) viewers.clearGcode();
+    if (job.plate_error) {
+      if (viewers) viewers.clearPlate();
+      $("plate-block").hidden = true;
+      stateEl.classList.add("error");
+      stateEl.textContent = tr(`error_${job.plate_error}`);
+      return;
+    }
+    stateEl.textContent = tr("state_ready");
+    $("slice-plate").disabled = false;
+    $("plate-block").hidden = false;
+    await showViewer(() => viewers.showPlateView(job.id, presetValues.bed_shape, tr));
     return;
   }
   if (job.state === "error") {
@@ -391,9 +425,122 @@ async function poll() {
   $("send-state").className = "";
   $("send-state").textContent = canSend ? "" : tr("error_printer_not_configured");
   $("actions").hidden = false;
+  const formatZ = (z) => formatNumber(z, "millimeter", 2);
+  await showViewer(() => viewers.showGcodeView(job.id, presetValues.bed_shape, tr, formatZ));
+}
+
+// --- Viewers (P5) and settings changes after the upload (D27) ---------------------------------
+
+// One load for every caller, also for calls made while the module is still loading.
+function loadViewers() {
+  viewersLoading ??= import("./viewer/ui.js")
+    .then((mod) => (mod.viewersAvailable() ? mod : null))
+    .catch(() => null) // no module support or no import maps: the page still slices
+    .then((mod) => {
+      viewers = mod;
+      return mod;
+    });
+  return viewersLoading;
+}
+
+function clearViewers() {
+  if (!viewers) return;
+  viewers.clearPlate();
+  viewers.clearGcode();
+}
+
+async function showViewer(show) {
+  const available = await loadViewers();
+  // Without viewers the page still works: the plate block keeps its Slice button.
+  $("viewer-unavailable").hidden = Boolean(available);
+  $("plate-help").hidden = !available;
+  if (!available) {
+    $("plate-view").hidden = true; // showPlateView shows it once a plate is drawn
+    return;
+  }
+  try {
+    if (!(await show())) throw new Error("not shown");
+  } catch {
+    $("job-detail").hidden = false;
+    $("job-detail").textContent = tr("viewer_failed");
+  }
+}
+
+async function slicePlate() {
+  if (!currentJob) return;
+  if (currentConfigKey() !== jobConfigKey) {
+    // A setting changed and its new arrangement has not been sent yet: send it first, so the
+    // slice never uses older settings than the ones on screen.
+    clearTimeout(configTimer);
+    sendConfig();
+    return;
+  }
+  $("slice-plate").disabled = true;
+  const res = await api(`/api/jobs/${currentJob}/slice`, { method: "POST" });
+  if (!res.ok) {
+    $("job-state").textContent = tr(`error_${res.error}`);
+    return;
+  }
+  setBusy(true);
+  $("stats").hidden = true;
+  $("actions").hidden = true;
+  $("job-state").className = "state";
+  $("job-state").textContent = tr("state_queued");
+  poll();
+}
+
+function currentConfigKey() {
+  return JSON.stringify({ ...selectedPresets(), overrides: collectOverrides() });
+}
+
+// A setting changed: once the user pauses, the uploaded job is arranged again with it.
+// Only a real change counts: a browser fires `change` again on blur with the same value, and
+// re-arranging would drop a finished slice.
+function scheduleConfig() {
+  if (!currentJob || !jobPrepared || !valuesReady || currentConfigKey() === jobConfigKey) return;
+  clearTimeout(configTimer);
+  configTimer = setTimeout(sendConfig, CONFIG_DEBOUNCE_MS);
+}
+
+async function sendConfig() {
+  if (!currentJob || !valuesReady) return;
+  const key = currentConfigKey();
+  if (key === jobConfigKey) return; // nothing changed since the last arrangement
+  $("slice-plate").disabled = true; // the plate shown is about to change
+  const body = JSON.parse(key);
+  const res = await api(`/api/jobs/${currentJob}/config`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const formError = $("form-error");
+  if (!res.ok) {
+    if (res.error === "job_busy") {
+      configPending = true; // poll() sends it when the job is idle again
+      return;
+    }
+    $("slice-plate").disabled = false; // refused: the plate shown is still the current one
+    const field = res.parameter ? $(`param-${res.parameter}`) : null;
+    const label = field ? tr(`param_${res.parameter}`) : res.parameter ?? "";
+    showError(formError, res.error, { parameter: label });
+    if (field) field.setAttribute("aria-invalid", "true");
+    return;
+  }
+  formError.hidden = true;
+  jobConfigKey = key;
+  if (viewers) viewers.clearGcode();
+  $("stats").hidden = true;
+  $("actions").hidden = true;
+  $("send-state").textContent = "";
+  $("job-detail").hidden = true;
+  $("job-state").className = "state";
+  $("job-state").textContent = tr("settings_updating");
+  setBusy(true);
+  poll();
 }
 
 async function send(startPrint) {
+  if (!currentJob) return;
   if (startPrint && !window.confirm(tr("confirm_print"))) return;
   const state = $("send-state");
   state.className = "";
@@ -427,8 +574,22 @@ async function init() {
   await loadParams();
   await loadPresets();
   for (const type of PRESET_TYPES) $(`preset-${type}`).addEventListener("change", loadValues);
-  $("params-reset").addEventListener("click", fillFields);
+  $("params-reset").addEventListener("click", () => {
+    fillFields();
+    scheduleConfig(); // back to the preset values: the uploaded plate follows them too
+  });
   $("job-form").addEventListener("submit", submitJob);
+  $("slice-plate").addEventListener("click", slicePlate);
+  $("files").addEventListener("change", () => {
+    // New files need a new upload: the old job, its plate and its actions go away.
+    currentJob = null;
+    jobPrepared = false;
+    configPending = false;
+    clearTimeout(configTimer);
+    clearViewers();
+    $("job").hidden = true;
+    setBusy(false);
+  });
   $("upload").addEventListener("click", () => send(false));
   $("upload-print").addEventListener("click", () => send(true));
 }

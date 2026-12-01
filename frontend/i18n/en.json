@@ -159,5 +159,6 @@
   "type_support_material_interface": "Support interface",
   "type_wipe_tower": "Wipe tower",
   "type_custom": "Custom G-code",
-  "type_other": "Other"
+  "type_other": "Other",
+  "prepare_button_busy": "Please wait…"
 }

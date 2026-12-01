@@ -159,5 +159,6 @@
   "type_support_material_interface": "Interfaccia del supporto",
   "type_wipe_tower": "Torre di spurgo",
   "type_custom": "G-code personalizzato",
-  "type_other": "Altro"
+  "type_other": "Altro",
+  "prepare_button_busy": "Attendi…"
 }

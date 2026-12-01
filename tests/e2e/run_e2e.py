@@ -7,6 +7,8 @@ any check fails. Uses only invented fixtures (engine/test/fixtures).
 from __future__ import annotations
 
 import json
+import re
+import struct
 import subprocess
 import sys
 import time
@@ -78,13 +80,67 @@ def config_block(gcode: str) -> dict[str, str]:
     return block
 
 
-def wait(base: str, job_id: str) -> dict[str, Any]:
+def wait_state(base: str, job_id: str, states: tuple[str, ...]) -> dict[str, Any]:
     for _ in range(600):
         job: dict[str, Any] = httpx.get(f"{base}/api/jobs/{job_id}", timeout=10).json()
-        if job["state"] in ("done", "error"):
+        if job["state"] in states:
             return job
         time.sleep(0.5)
-    raise AssertionError("job did not finish")
+    raise AssertionError(f"job did not reach {states}")
+
+
+def wait_ready(base: str, job_id: str) -> dict[str, Any]:
+    """D27: the engine converted the models and the app arranged the plate (or failed)."""
+    return wait_state(base, job_id, ("ready", "error"))
+
+
+def wait(base: str, job_id: str) -> dict[str, Any]:
+    """The whole flow: plate ready, then the slice, then the end."""
+    job = wait_ready(base, job_id)
+    if job["state"] != "ready" or job["plate_error"] is not None:
+        return job
+    r = httpx.post(f"{base}/api/jobs/{job_id}/slice", timeout=10)
+    assert r.status_code == 202, r.text
+    return wait_state(base, job_id, ("done", "error"))
+
+
+def mesh_centres(data: bytes) -> list[tuple[float, float]]:
+    """Footprint centres of the parts in a plate mesh (format: domain/plate.py)."""
+    assert data[:4] == b"PSPM"
+    _, parts = struct.unpack_from("<HI", data, 4)
+    pos, centres = 10, []
+    for _ in range(parts):
+        vertices, triangles = struct.unpack_from("<II", data, pos)
+        pos += 8
+        xyz = struct.unpack_from(f"<{vertices * 3}f", data, pos)
+        pos += vertices * 12 + triangles * 12
+        xs, ys = xyz[0::3], xyz[1::3]
+        centres.append(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2))
+    return sorted(centres)
+
+
+def gcode_centres(gcode: str) -> list[tuple[float, float]]:
+    found = re.findall(r"EXCLUDE_OBJECT_DEFINE .*CENTER=([-\d.]+),([-\d.]+)", gcode)
+    return sorted((float(x), float(y)) for x, y in found)
+
+
+def _spread(centres: list[tuple[float, float]]) -> float:
+    """Distance along X between the first two part centres."""
+    return abs(centres[1][0] - centres[0][0])
+
+
+def invented_box_stl(size: float) -> bytes:
+    """An invented ASCII STL cube of the given size (mm)."""
+    corners = [(x, y, z) for z in (0, size) for y in (0, size) for x in (0, size)]
+    faces = [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6), (0, 1, 4), (1, 5, 4),
+             (2, 6, 3), (3, 6, 7), (0, 4, 2), (2, 4, 6), (1, 3, 5), (3, 7, 5)]  # fmt: skip
+    lines = ["solid invented_box"]
+    for a, b, c in faces:
+        lines += ["facet normal 0 0 0", "outer loop"]
+        lines += [f"vertex {x} {y} {z}" for x, y, z in (corners[a], corners[b], corners[c])]
+        lines += ["endloop", "endfacet"]
+    lines.append("endsolid invented_box")
+    return "\n".join(lines).encode()
 
 
 def received() -> list[dict[str, Any]]:
@@ -184,7 +240,68 @@ def main() -> int:
         g = httpx.get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30)
         assert g.status_code == 200 and g.text.count("EXCLUDE_OBJECT_DEFINE ") == 2
         state["job"] = job
+        state["gcode"] = g.text
         return f"{job['gcode_name']}, {stats['print_time_s']} s, {stats['filament_g']} g"
+
+    @check("the plate shown is the plate printed (D27): mesh centres = G-code centres")
+    def _() -> str:
+        job = state["job"]
+        mesh = httpx.get(f"{APP}/api/jobs/{job['id']}/plate", timeout=30)
+        assert mesh.status_code == 200, mesh.text
+        shown, printed = mesh_centres(mesh.content), gcode_centres(state["gcode"])
+        assert len(shown) == len(printed) == 2, (shown, printed)
+        for a, b in zip(shown, printed, strict=True):
+            assert abs(a[0] - b[0]) < 0.01 and abs(a[1] - b[1]) < 0.01, (shown, printed)
+        return ", ".join(f"({x:.2f}, {y:.2f})" for x, y in printed)
+
+    @check("G-code preview (D28): one layer per ;LAYER_CHANGE, a fraction of the size")
+    def _() -> str:
+        job = state["job"]
+        r = httpx.get(f"{APP}/api/jobs/{job['id']}/preview", timeout=60)
+        assert r.status_code == 200 and r.content[:4] == b"PSGP", r.text[:200]
+        sys.path.insert(0, str(ROOT / "tests"))
+        from preview_codec import decode_preview
+
+        preview = decode_preview(r.content)
+        layers = state["gcode"].count(";LAYER_CHANGE")
+        assert len(preview.layers) == layers, (len(preview.layers), layers)
+        assert "External perimeter" in preview.types, preview.types
+        return f"{layers} layers, {len(r.content)} bytes for a {len(state['gcode'])} byte G-code"
+
+    @check("new settings re-arrange without a new upload or conversion (D27)")
+    def _() -> str:
+        r = submit(APP, ["cube-20mm-invented.stl", "pyramid-15mm-invented.stl"])
+        job_id = r.json()["id"]
+        wait_ready(APP, job_id)
+        before = mesh_centres(httpx.get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
+        ids = preset_ids(APP)
+        r = httpx.put(
+            f"{APP}/api/jobs/{job_id}/config",
+            json={**ids, "overrides": {"brim_width": "20"}},
+            timeout=30,
+        )
+        assert r.status_code == 202 and r.json()["state"] == "preparing", r.text
+        job = wait(APP, job_id)
+        assert job["state"] == "done", job
+        after = mesh_centres(httpx.get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
+        gcode = httpx.get(f"{APP}/api/jobs/{job_id}/gcode", timeout=30).text
+        assert config_block(gcode).get("brim_width") == "20"
+        assert _spread(after) > _spread(before) + 30, (before, after)
+        printed = gcode_centres(gcode)
+        for a, b in zip(after, printed, strict=True):
+            assert abs(a[0] - b[0]) < 0.01 and abs(a[1] - b[1]) < 0.01, (after, printed)
+        return f"parts {_spread(before):.1f} -> {_spread(after):.1f} mm apart"
+
+    @check("a part larger than the bed is refused before slicing, with a code")
+    def _() -> str:
+        files = [("files", ("box-300-invented.stl", invented_box_stl(300), "application/sla"))]
+        r = httpx.post(f"{APP}/api/jobs", data=preset_ids(APP), files=files, timeout=60)
+        assert r.status_code == 202, r.text
+        job = wait_ready(APP, r.json()["id"])
+        assert job["state"] == "ready" and job["plate_error"] == "model_too_tall", job
+        r = httpx.post(f"{APP}/api/jobs/{job['id']}/slice", timeout=10)
+        assert r.status_code == 409 and r.json() == {"error": "job_not_ready"}
+        return str(job["plate_error"])
 
     @check("Upload reaches Moonraker with key, path, checksum, print=false")
     def _() -> str:
