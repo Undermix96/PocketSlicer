@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import time
+import zipfile
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -30,22 +32,67 @@ NAMES = {
 IDS = {t.value: preset_id(BUNDLE, t, n) for t, n in NAMES.items()}
 STL = b"solid invented\nendsolid invented\n"
 GCODE = (
-    "G28\nG1 X1 Y1\n; filament used [mm] = 100.0\n; filament used [g] = 0.3\n"
+    "G28\nM83\n;LAYER_CHANGE\n;Z:0.2\n;TYPE:Perimeter\nG1 X1 Y1\nG1 X20 Y1 E1\n"
+    "; filament used [mm] = 100.0\n; filament used [g] = 0.3\n"
     "; estimated printing time (normal mode) = 2m 3s\n"
 )
+NS3MF = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+
+
+def fake_3mf(count: int, size: float = 10.0) -> bytes:
+    """An invented engine 3MF: one cube per model, all at the origin (as the engine exports)."""
+    s = size
+    corners = [(x, y, z) for z in (0, s) for y in (0, s) for x in (0, s)]
+    faces = [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6), (0, 1, 4), (1, 5, 4),
+             (2, 6, 3), (3, 6, 7), (0, 4, 2), (2, 4, 6), (1, 3, 5), (3, 7, 5)]  # fmt: skip
+    mesh = (
+        "<mesh><vertices>"
+        + "".join(f'<vertex x="{x}" y="{y}" z="{z}"/>' for x, y, z in corners)
+        + "</vertices><triangles>"
+        + "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in faces)
+        + "</triangles></mesh>"
+    )
+    objects = "".join(f'<object id="{k + 1}" type="model">{mesh}</object>' for k in range(count))
+    items = "".join(
+        f'<item objectid="{k + 1}" transform="1 0 0 0 1 0 0 0 1 0 0 0" printable="1"/>'
+        for k in range(count)
+    )
+    xml = (
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xmlns="{NS3MF}">'
+        f"<resources>{objects}</resources><build>{items}</build></model>"
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("3D/3dmodel.model", xml)
+        archive.writestr("Metadata/Slic3r_PE_model.config", "<config/>")
+    return buffer.getvalue()
 
 
 class FakeEngine:
     def __init__(self) -> None:
-        self.error: SliceError | None = None
-        self.calls: list[list[Path]] = []
+        self.error: SliceError | None = None  # of the slice
+        self.prepare_error: SliceError | None = None
+        self.calls: list[list[Path]] = []  # models of each prepare
+        self.slices: list[tuple[Path, list[str]]] = []  # plate and model names of each slice
+        self.part_size = 10.0
 
-    async def slice(
-        self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
-    ) -> SliceOutcome:
-        assert profile.exists()
+    async def prepare(self, models: Sequence[Path], output: Path, workdir: Path) -> SliceOutcome:
         assert all(m.exists() for m in models)
         self.calls.append(list(models))
+        if self.prepare_error is None:
+            output.write_bytes(fake_3mf(len(models), self.part_size))
+        return SliceOutcome(error=self.prepare_error, exit_code=0, seconds=0.0)
+
+    async def slice(
+        self,
+        profile: Path,
+        plate: Path,
+        output: Path,
+        workdir: Path,
+        model_names: Sequence[str] = (),
+    ) -> SliceOutcome:
+        assert profile.exists() and plate.exists()
+        self.slices.append((plate, list(model_names)))
         if self.error is None:
             output.write_bytes(GCODE.encode())
         return SliceOutcome(error=self.error, exit_code=0, seconds=0.0)
@@ -123,13 +170,27 @@ def submit(
     return client.post("/api/jobs", data=form(overrides, ids), files=files)
 
 
-def wait_final(client: TestClient, job_id: str) -> dict[str, Any]:
-    for _ in range(200):
+def wait_state(client: TestClient, job_id: str, states: tuple[str, ...]) -> dict[str, Any]:
+    for _ in range(500):
         job: dict[str, Any] = client.get(f"/api/jobs/{job_id}").json()
-        if job["state"] in ("done", "error"):
+        if job["state"] in states:
             return job
         time.sleep(0.01)
-    raise AssertionError("job did not finish")
+    raise AssertionError(f"job did not reach {states}")
+
+
+def wait_ready(client: TestClient, job_id: str) -> dict[str, Any]:
+    """Waits for the plate (D27): ready, or error if the models could not be converted."""
+    return wait_state(client, job_id, ("ready", "error"))
+
+
+def wait_final(client: TestClient, job_id: str) -> dict[str, Any]:
+    """The whole flow: waits for the plate, starts the slice, waits for the end."""
+    job = wait_ready(client, job_id)
+    if job["state"] == "ready" and job["plate_error"] is None:
+        r = client.post(f"/api/jobs/{job_id}/slice")
+        assert r.status_code == 202, r.text
+    return wait_state(client, job_id, ("done", "error")) if job["state"] == "ready" else job
 
 
 def test_health_and_config(client: TestClient) -> None:
@@ -162,6 +223,8 @@ def test_happy_path_two_models(client: TestClient, env: Env) -> None:
     assert job["stats"]["print_time_s"] == 123
     assert job["stats"]["filament_g"] == pytest.approx(0.3)
     assert len(env.engine.calls[0]) == 2
+    plate, names = env.engine.slices[0]
+    assert plate == env.store.plate(job["id"]) and names == ["cube.stl", "Pyramid.3mf"]
 
     g = client.get(f"/api/jobs/{job['id']}/gcode")
     assert g.status_code == 200 and g.text == GCODE
@@ -206,7 +269,7 @@ def test_upload_too_large_leaves_nothing(client: TestClient, env: Env) -> None:
 
 
 def test_slice_error_is_reported(client: TestClient, env: Env) -> None:
-    env.engine.error = SliceError.MODEL_INVALID
+    env.engine.prepare_error = SliceError.MODEL_INVALID
     job = wait_final(client, submit(client, ["broken.stl"]).json()["id"])
     assert job["state"] == "error" and job["error"] == "model_invalid" and job["stats"] is None
     assert client.get(f"/api/jobs/{job['id']}/gcode").json() == {"error": "job_not_done"}
@@ -277,7 +340,12 @@ def test_leftover_folders_removed_at_start(tmp_path: Path) -> None:
 def test_refusal_reason_is_in_the_job_view(client: TestClient, env: Env) -> None:
     class Refusing(FakeEngine):
         async def slice(
-            self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+            self,
+            profile: Path,
+            plate: Path,
+            output: Path,
+            workdir: Path,
+            model_names: Sequence[str] = (),
         ) -> SliceOutcome:
             return SliceOutcome(
                 error=SliceError.SLICE_REJECTED, exit_code=0, seconds=0.0, detail="Too tall."

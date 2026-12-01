@@ -135,7 +135,9 @@ async def test_app_log_has_no_3mf_object_names(
     )
     cli = PrusaSlicerCli(_fake_engine(tmp_path, msg, 0), timeout_s=30)
     with caplog.at_level(logging.INFO):
-        outcome = await cli.slice(tmp_path / "p.ini", [model], tmp_path / "out.gcode", tmp_path)
+        outcome = await cli.slice(
+            tmp_path / "p.ini", model, tmp_path / "out.gcode", tmp_path, [model.name]
+        )
     assert outcome.error is SliceError.SLICE_REJECTED
     assert "Mario Rossi" not in caplog.text
 
@@ -148,6 +150,8 @@ async def test_app_log_never_holds_the_job_dir(
     msg = f'Error "{tmp_path / "config.ini"}": Layer.stl Layer height bad'
     cli = PrusaSlicerCli(_fake_engine(tmp_path, msg, 0), timeout_s=30)
     with caplog.at_level(logging.INFO):
-        outcome = await cli.slice(tmp_path / "p.ini", [model], tmp_path / "out.gcode", tmp_path)
+        outcome = await cli.slice(
+            tmp_path / "p.ini", model, tmp_path / "out.gcode", tmp_path, [model.name]
+        )
     assert outcome.detail == "Error <path>: <model> Layer height bad"
     assert str(tmp_path) not in caplog.text and "Layer.stl" not in caplog.text

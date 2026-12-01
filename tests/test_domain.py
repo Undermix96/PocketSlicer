@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath as P
 
 import pytest
 
-from pocketslicer.domain.cli_args import build_slice_args, classify_result
+from pocketslicer.domain.cli_args import build_prepare_args, build_slice_args, classify_result
 from pocketslicer.domain.gcode_stats import parse_duration, parse_stats
 from pocketslicer.domain.jobs import InvalidTransitionError, Job, JobState, SliceError
 from pocketslicer.domain.names import gcode_name, model_extension, safe_stem, unique_model_names
@@ -29,32 +29,33 @@ def _job() -> Job:
 # --- CLI arguments -------------------------------------------------------------------------
 
 
-def test_single_model_never_uses_merge() -> None:
-    args = build_slice_args(P("p.ini"), [P("a.stl")], P("o.gcode"), P("d"))
-    assert "--merge" not in args
-    assert args[-1] == "a.stl"
+def test_prepare_merges_without_arranging() -> None:
+    args = build_prepare_args([P("a.stl"), P("b.3mf")], P("model.3mf"), P("d"))
+    assert args[0] == "--export-3mf"
+    # D27: the app arranges; the engine must keep file coordinates and never slice here.
+    assert "--merge" in args and "--dont-arrange" in args
+    assert "--no-dont-arrange" not in args and "--export-gcode" not in args
+    assert "--load" not in args
+    assert args[args.index("--output") + 1] == "model.3mf"
+    assert args[-2:] == ["a.stl", "b.3mf"]
 
 
-def test_several_models_use_merge_with_arrange_flag() -> None:
-    args = build_slice_args(P("p.ini"), [P("a.stl"), P("b.stl")], P("o.gcode"), P("d"))
-    # R11: --merge alone crashes 2.9.7; it must always come with --no-dont-arrange.
-    assert "--merge" in args and "--no-dont-arrange" in args
-    assert args[-2:] == ["a.stl", "b.stl"]
-
-
-@pytest.mark.parametrize("count", [1, 2, 5])
-def test_merge_never_appears_without_arrange_flag(count: int) -> None:
-    models = [P(f"m{i}.stl") for i in range(count)]
-    args = build_slice_args(P("p.ini"), models, P("o.gcode"), P("d"), threads=4)
-    assert ("--merge" in args) == ("--no-dont-arrange" in args)
-    assert args[args.index("--output") + 1] == "o.gcode"
-    assert args[args.index("--threads") + 1] == "4"
-    assert args[args.index("--datadir") + 1] == "d"
-
-
-def test_no_models_is_rejected() -> None:
+def test_prepare_needs_models() -> None:
     with pytest.raises(ValueError):
-        build_slice_args(P("p.ini"), [], P("o.gcode"), P("d"))
+        build_prepare_args([], P("model.3mf"), P("d"))
+
+
+@pytest.mark.parametrize("threads", [None, 4])
+def test_slice_never_arranges_or_merges(threads: int | None) -> None:
+    args = build_slice_args(P("p.ini"), P("plate.3mf"), P("o.gcode"), P("d"), threads=threads)
+    # D27: the engine slices the plate the viewer showed; R11: --merge can crash a slice.
+    assert "--dont-arrange" in args
+    assert "--merge" not in args and "--no-dont-arrange" not in args
+    assert args[-1] == "plate.3mf"
+    assert args[args.index("--load") + 1] == "p.ini"
+    assert args[args.index("--output") + 1] == "o.gcode"
+    assert args[args.index("--datadir") + 1] == "d"
+    assert ("--threads" in args) == (threads is not None)
 
 
 # --- Result classification (R11) -----------------------------------------------------------
@@ -161,34 +162,67 @@ def test_gcode_name() -> None:
 # --- Job transitions -----------------------------------------------------------------------
 
 
+LATER = NOW + timedelta(minutes=5)
+
+
+def _ready_job() -> Job:
+    job = _job()
+    job.ready(NOW)
+    return job
+
+
 def test_job_happy_path() -> None:
     job = _job()
+    assert job.state is JobState.PREPARING and job.is_busy and not job.prepared
+    job.ready(NOW)
+    assert job.prepared and job.sliceable and not job.is_busy
+    job.queue(NOW)
     job.start()
-    job.finish(NOW)
-    assert job.state is JobState.DONE and job.is_final and job.finished_at == NOW
+    job.finish(LATER)
+    assert job.state is JobState.DONE and job.is_final and job.finished_at == LATER
+    assert job.last_activity() == LATER
 
 
-def test_job_failure_keeps_code() -> None:
+def test_new_settings_after_a_slice_rearrange_without_upload() -> None:
+    job = _ready_job()
+    job.queue(NOW)
+    job.start()
+    job.fail(SliceError.SLICE_REJECTED, NOW, "Too tall.")
+    job.rearrange(LATER)
+    assert job.state is JobState.PREPARING
+    assert job.error is None and job.error_detail is None and job.finished_at is None
+    job.ready(LATER, "plate_full")
+    assert not job.sliceable
+    with pytest.raises(InvalidTransitionError):
+        job.queue(LATER)
+
+
+def test_conversion_failure_is_final() -> None:
     job = _job()
-    job.fail(SliceError.ENGINE_CRASH, NOW)
-    assert job.state is JobState.ERROR and job.error is SliceError.ENGINE_CRASH
+    job.fail(SliceError.MODEL_INVALID, NOW)
+    assert job.state is JobState.ERROR and job.error is SliceError.MODEL_INVALID
+    with pytest.raises(InvalidTransitionError):
+        job.rearrange(LATER)
 
 
 @pytest.mark.parametrize("final", [JobState.DONE, JobState.ERROR])
-def test_final_states_cannot_move(final: JobState) -> None:
-    job = _job()
+def test_final_states_cannot_slice_again_directly(final: JobState) -> None:
+    job = _ready_job()
+    job.queue(NOW)
     job.start()
     if final is JobState.DONE:
         job.finish(NOW)
     else:
         job.fail(SliceError.NO_OUTPUT, NOW)
-    with pytest.raises(InvalidTransitionError):
-        job.start()
+    for step in (job.start, lambda: job.queue(NOW), lambda: job.finish(NOW)):
+        with pytest.raises(InvalidTransitionError):
+            step()
 
 
-def test_queued_cannot_finish() -> None:
-    with pytest.raises(InvalidTransitionError):
-        _job().finish(NOW)
+def test_preparing_cannot_slice_or_finish() -> None:
+    for step in (_job().start, lambda: _job().finish(NOW), lambda: _job().queue(NOW)):
+        with pytest.raises(InvalidTransitionError):
+            step()
 
 
 # --- Engine refusal reason (D26) -----------------------------------------------------------

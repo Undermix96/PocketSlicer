@@ -263,3 +263,14 @@ generated torus of 480,000 triangles (binary STL, 24 MB, not committed). Test VM
   supports: G-code 12.6 MB, 473,888 lines, 299 layers, sliced in 12 s. Extrusion paths: 7,907 paths,
   427,096 vertices; Python 3.13 parse **1.2 s**; quantized (uint16 at 0.01 mm) **1.73 MB**, gzip
   1.52 MB. Larger G-codes scale about linearly (estimate, not measured).
+- **The exported 3MF carries no print settings** (measured 2026-12-01): its parts are
+  `3D/3dmodel.model`, `Metadata/Slic3r_PE_model.config` (object names, volumes) and
+  `Metadata/Prusa_Slicer_wipe_tower_information.xml`; no `Slic3r_PE.config`. Sliced with `--load`,
+  the G-code config block holds the loaded values (`layer_height = 0.15`, `fill_density = 35%`).
+- **Overlapping parts are not refused**: a 3MF whose parts overlap logs
+  `[error] gcode path conflicts found between <object> and <object>` (object names from the 3MF)
+  and still exports G-code. The app's arrangement keeps parts apart (D27).
+- **App path (P5, D27), checked by the real-engine tests in the app image:** prepare with
+  `--merge --dont-arrange --export-3mf`, arrange in the app, slice the plate with
+  `--dont-arrange`. The `EXCLUDE_OBJECT_DEFINE` centres equal the arranged footprints' centres
+  to 0.01 mm (cube + pyramid, 220 × 220 bed).

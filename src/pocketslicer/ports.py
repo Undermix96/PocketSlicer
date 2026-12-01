@@ -25,8 +25,17 @@ class SliceOutcome:
 
 
 class SlicerEngine(Protocol):
+    async def prepare(
+        self, models: Sequence[Path], output: Path, workdir: Path
+    ) -> SliceOutcome: ...
+
     async def slice(
-        self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+        self,
+        profile: Path,
+        plate: Path,
+        output: Path,
+        workdir: Path,
+        model_names: Sequence[str] = (),
     ) -> SliceOutcome: ...
 
 

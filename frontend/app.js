@@ -320,7 +320,7 @@ async function submitJob(event) {
   $("send-state").textContent = "";
   // Nothing from the previous job stays visible while the new one is queued.
   $("job-state").className = "state";
-  $("job-state").textContent = tr("state_queued");
+  $("job-state").textContent = tr("state_preparing");
   $("job-detail").hidden = true;
   poll();
 }
@@ -347,12 +347,30 @@ async function poll() {
   // The engine's own reason, untranslated (D26), shown under the translated error.
   detailEl.hidden = !job.error_detail;
   detailEl.textContent = job.error_detail ? tr("engine_detail", { detail: job.error_detail }) : "";
-  if (job.state === "queued" || job.state === "slicing") {
+  if (job.state === "preparing" || job.state === "queued" || job.state === "slicing") {
     stateEl.textContent = tr(`state_${job.state}`);
     setTimeout(poll, POLL_MS);
     return;
   }
+  if (job.state === "ready" && !job.plate_error) {
+    // D27: the plate is arranged; this page slices it straight away (the viewer comes in P5).
+    const started = await api(`/api/jobs/${job.id}/slice`, { method: "POST" });
+    if (started.ok) {
+      stateEl.textContent = tr("state_queued");
+      setTimeout(poll, POLL_MS);
+      return;
+    }
+    setBusy(false);
+    stateEl.classList.add("error");
+    stateEl.textContent = tr(`error_${started.error}`);
+    return;
+  }
   setBusy(false);
+  if (job.state === "ready") {
+    stateEl.classList.add("error");
+    stateEl.textContent = tr(`error_${job.plate_error}`);
+    return;
+  }
   if (job.state === "error") {
     stateEl.classList.add("error");
     stateEl.textContent = `${tr("state_error")} ${tr(`error_${job.error}`)}`;

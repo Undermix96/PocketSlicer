@@ -12,7 +12,7 @@ import contextlib
 import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -28,6 +28,7 @@ from pocketslicer.config import Settings
 from pocketslicer.domain.jobs import Job, JobState
 from pocketslicer.domain.names import unique_model_names
 from pocketslicer.domain.options import OptionSchema
+from pocketslicer.domain.plate import PLATE_KEYS
 from pocketslicer.domain.presets import (
     MERGE_ORDER,
     OverrideError,
@@ -40,6 +41,7 @@ from pocketslicer.domain.presets import (
     validate_overrides,
 )
 from pocketslicer.option_schema import load_schema
+from pocketslicer.plates import ensure_mesh, ensure_preview
 from pocketslicer.ports import PrinterHost, SendError, SlicerEngine
 from pocketslicer.profiles import ProfileLibrary, ProfileScan
 from pocketslicer.store import JobStore
@@ -74,6 +76,23 @@ def selected_presets(scan: ProfileScan, ids: dict[PresetType, str]) -> list[Pres
     return None if any(p is None for p in found) else [p for p in found if p is not None]
 
 
+class ConfigRequest(BaseModel):
+    """New settings for an uploaded job (D27): the same fields as the upload form."""
+
+    printer: str
+    filament: str
+    print: str
+    overrides: dict[str, Any] = {}
+
+
+@dataclass(frozen=True)
+class JobSettings:
+    presets: dict[str, str]  # preset type -> preset name
+    overrides: dict[str, str]
+    config_text: str
+    plate_settings: dict[str, str]
+
+
 class SendRequest(BaseModel):
     # Strict: only JSON true starts a print, never "yes", "1" or 1.
     print: StrictBool = False
@@ -85,6 +104,7 @@ def job_view(job: Job, store: JobStore) -> dict[str, Any]:
         "state": job.state.value,
         "error": job.error.value if job.error else None,
         "error_detail": job.error_detail,
+        "plate_error": job.plate_error,
         "presets": job.presets,
         "overrides": job.overrides,
         "models": job.models,
@@ -224,16 +244,10 @@ def create_app(
             return error(400, "unknown_preset")
         return {"values": merge(chosen[0].values, chosen[1].values, chosen[2].values)}
 
-    @app.post("/api/jobs", status_code=202, response_model=None)
-    async def create_job(
-        printer: Annotated[str, Form()],
-        filament: Annotated[str, Form()],
-        print: Annotated[str, Form()],
-        files: Annotated[list[UploadFile], File()],
-        overrides: Annotated[str, Form()] = "{}",
-    ) -> dict[str, str] | JSONResponse:
-        if "data_dir_unwritable" in runtime_warnings:
-            return error(503, "data_dir_unwritable")
+    async def job_settings(
+        printer: str, filament: str, print: str, overrides: Any
+    ) -> JobSettings | JSONResponse:
+        """Validated presets and overrides as a job config (D22-D25), or the error response."""
         scan = await asyncio.to_thread(library.scan)
         if scan is None:
             return error(503, "profiles_dir_unreadable")
@@ -245,17 +259,40 @@ def create_app(
             return error(400, "unknown_preset")
         base = merge(chosen[0].values, chosen[1].values, chosen[2].values)
         try:
-            checked = validate_overrides(json.loads(overrides), base.keys(), option_schema)
-        except ValueError, RecursionError:  # JSONDecodeError, or an int over the digit limit
-            return error(400, OverrideError.INVALID.value)
+            checked = validate_overrides(overrides, base.keys(), option_schema)
         except OverrideRejectedError as exc:
             return error(400, exc.code.value, exc.key)
+        values = job_config(base, checked)
         try:
             # Overrides last (D22), fixed values after them (D25); render_ini re-checks every line.
-            config_text = render_ini(job_config(base, checked))
+            config_text = render_ini(values)
         except ValueError:
             # A preset value that cannot be written safely (for example a line separator).
             return error(400, "preset_invalid")
+        return JobSettings(
+            {p.type.value: p.name for p in chosen},
+            checked,
+            config_text,
+            {k: values[k] for k in PLATE_KEYS if k in values},
+        )
+
+    @app.post("/api/jobs", status_code=202, response_model=None)
+    async def create_job(
+        printer: Annotated[str, Form()],
+        filament: Annotated[str, Form()],
+        print: Annotated[str, Form()],
+        files: Annotated[list[UploadFile], File()],
+        overrides: Annotated[str, Form()] = "{}",
+    ) -> dict[str, str] | JSONResponse:
+        if "data_dir_unwritable" in runtime_warnings:
+            return error(503, "data_dir_unwritable")
+        try:
+            parsed = json.loads(overrides)
+        except ValueError, RecursionError:  # JSONDecodeError, or an int over the digit limit
+            return error(400, OverrideError.INVALID.value)
+        chosen_settings = await job_settings(printer, filament, print, parsed)
+        if isinstance(chosen_settings, JSONResponse):
+            return chosen_settings
         uploads = [f for f in files if f.filename]
         if not uploads:
             return error(400, "no_files")
@@ -269,7 +306,11 @@ def create_app(
             return error(400, "unsupported_file_type")
         try:
             job = store.create(
-                {p.type.value: p.name for p in chosen}, checked, model_names, config_text
+                chosen_settings.presets,
+                chosen_settings.overrides,
+                model_names,
+                chosen_settings.config_text,
+                chosen_settings.plate_settings,
             )
         except OSError as exc:
             log.error("cannot create job folder: %s", type(exc).__name__)
@@ -300,7 +341,10 @@ def create_app(
             return failure
         worker.submit(job.id)
         log.info(
-            "job created: models=%d bytes=%d overrides=%d", len(model_names), total, len(checked)
+            "job created: models=%d bytes=%d overrides=%d",
+            len(model_names),
+            total,
+            len(chosen_settings.overrides),
         )
         return {"id": job.id}
 
@@ -310,6 +354,89 @@ def create_app(
         if job is None:
             return error(404, "job_not_found")
         return job_view(job, store)
+
+    @app.put("/api/jobs/{job_id}/config", status_code=202, response_model=None)
+    async def change_config(job_id: str, request: ConfigRequest) -> dict[str, Any] | JSONResponse:
+        """New settings: arrange again without re-uploading (D27); drops a previous slice."""
+        job = store.get(job_id)
+        if job is None:
+            return error(404, "job_not_found")
+        if job.is_busy:
+            return error(409, "job_busy")
+        if not job.prepared:
+            return error(409, "job_not_ready")
+        new_settings = await job_settings(
+            request.printer, request.filament, request.print, request.overrides
+        )
+        if isinstance(new_settings, JSONResponse):
+            return new_settings
+        if store.get(job_id) is not job:  # removed (retention) while the presets were read
+            return error(404, "job_not_found")
+        if job.is_busy:  # changed while the presets were read
+            return error(409, "job_busy")
+        if worker.pending >= settings.max_queued_jobs:
+            return error(429, "queue_full")
+        try:
+            store.update_config(
+                job,
+                new_settings.presets,
+                new_settings.overrides,
+                new_settings.config_text,
+                new_settings.plate_settings,
+            )
+        except OSError as exc:
+            log.error("cannot write job config: %s", type(exc).__name__)
+            return error(507, "storage_error")
+        job.rearrange(store.now())
+        worker.submit(job.id)
+        return job_view(job, store)
+
+    @app.post("/api/jobs/{job_id}/slice", status_code=202, response_model=None)
+    async def slice_job(job_id: str) -> dict[str, Any] | JSONResponse:
+        job = store.get(job_id)
+        if job is None:
+            return error(404, "job_not_found")
+        if not job.sliceable:
+            return error(409, "job_not_ready")
+        if worker.pending >= settings.max_queued_jobs:
+            return error(429, "queue_full")
+        job.queue(store.now())
+        worker.submit(job.id)
+        return job_view(job, store)
+
+    @app.get("/api/jobs/{job_id}/plate", response_model=None)
+    async def plate_mesh(job_id: str) -> FileResponse | JSONResponse:
+        """The arranged parts as the binary viewer mesh (D28)."""
+        job = store.get(job_id)
+        if job is None:
+            return error(404, "job_not_found")
+        if not job.prepared or job.state is JobState.PREPARING or job.plate_error is not None:
+            return error(409, "job_not_ready")
+        mesh = store.mesh(job_id)
+        try:
+            ok = await asyncio.to_thread(ensure_mesh, store.plate(job_id), mesh)
+        except OSError as exc:
+            log.error("cannot build the plate mesh: %s", type(exc).__name__)
+            return error(507, "storage_error")
+        if not ok:
+            return error(410, "plate_missing")
+        return FileResponse(mesh, media_type="application/octet-stream")
+
+    @app.get("/api/jobs/{job_id}/preview", response_model=None)
+    async def preview(job_id: str) -> FileResponse | JSONResponse:
+        """The G-code preview for the layer viewer (D28), built on first request and cached."""
+        path = finished_output(job_id)
+        if isinstance(path, JSONResponse):
+            return path
+        target = store.preview(job_id)
+        try:
+            ok = await asyncio.to_thread(ensure_preview, path, target)
+        except OSError as exc:
+            log.error("cannot build the G-code preview: %s", type(exc).__name__)
+            return error(507, "storage_error")
+        if not ok:
+            return error(410, "gcode_missing")
+        return FileResponse(target, media_type="application/octet-stream")
 
     def finished_output(job_id: str) -> Path | JSONResponse:
         job = store.get(job_id)

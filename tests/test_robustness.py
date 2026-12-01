@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from test_api import STL, Env, form, submit, wait_final
+from test_api import STL, Env, FakeEngine, form, submit, wait_final
 
 from pocketslicer.adapters.moonraker import Moonraker
 from pocketslicer.api import create_app
@@ -79,9 +79,14 @@ def test_unhandled_exception_is_json_and_logs_type_only(
 ) -> None:
     e = Env(tmp_path)
 
-    class Boom:
+    class Boom(FakeEngine):
         async def slice(
-            self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+            self,
+            profile: Path,
+            plate: Path,
+            output: Path,
+            workdir: Path,
+            model_names: Sequence[str] = (),
         ) -> SliceOutcome:
             raise RuntimeError("secret detail /data/jobs/SecretPersonName.stl")
 
@@ -167,12 +172,12 @@ def test_queue_limit(tmp_path: Path) -> None:
     e = Env(tmp_path, {"MAX_QUEUED_JOBS": "2"})
     gate = asyncio.Event()
 
-    class Slow:
-        async def slice(
-            self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+    class Slow(FakeEngine):
+        async def prepare(
+            self, models: Sequence[Path], output: Path, workdir: Path
         ) -> SliceOutcome:
             await gate.wait()
-            return SliceOutcome(error=None, exit_code=0, seconds=0)
+            return await super().prepare(models, output, workdir)
 
     with TestClient(create_app(e.settings, Slow(), e.printer, e.store)) as c:
         assert submit(c, ["a.stl"]).status_code == 202
@@ -187,12 +192,12 @@ async def test_queue_limit_concurrent(tmp_path: Path) -> None:
     e = Env(tmp_path, {"MAX_QUEUED_JOBS": "2", "MAX_UPLOAD_MB": "50"})
     gate = asyncio.Event()
 
-    class Slow:
-        async def slice(
-            self, profile: Path, models: Sequence[Path], output: Path, workdir: Path
+    class Slow(FakeEngine):
+        async def prepare(
+            self, models: Sequence[Path], output: Path, workdir: Path
         ) -> SliceOutcome:
             await gate.wait()
-            return SliceOutcome(error=None, exit_code=0, seconds=0)
+            return await super().prepare(models, output, workdir)
 
     app = create_app(e.settings, Slow(), e.printer, e.store)
     big = b"solid x\n" + b"x" * (4 * 1024 * 1024)
@@ -242,7 +247,7 @@ async def test_engine_killed_on_cancel(tmp_path: Path, monkeypatch: pytest.Monke
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", spy)
     task = asyncio.create_task(
-        engine.slice(tmp_path / "p.ini", [model], tmp_path / "o.gcode", tmp_path)
+        engine.slice(tmp_path / "p.ini", model, tmp_path / "o.gcode", tmp_path)
     )
     for _ in range(100):
         if seen:

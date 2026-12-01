@@ -1,13 +1,18 @@
 """Job registry (in memory) and job folders on disk.
 
-Layout: <DATA_DIR>/jobs/<job id>/{models/, config.ini, output.gcode, engine.log,
-prusaslicer-datadir/}. `config.ini` is the merged job config (D22).
+Layout: <DATA_DIR>/jobs/<job id>/{models/, config.ini, model.3mf, plate.3mf, plate.mesh,
+output.gcode, preview.bin, engine.log, engine-prepare.log, prusaslicer-datadir/}.
+`config.ini` is the merged job config (D22); `model.3mf` the engine's conversion of the uploads,
+`plate.3mf` the arranged plate that is sliced (D27); `plate.mesh` and `preview.bin` are cached
+viewer data (D28), rebuilt when missing.
 Job state lives in memory only: after a restart the old folders are removed (prototype, P2).
-Retention (D16): finished jobs older than RETENTION_HOURS are deleted; 0 disables cleanup.
+Retention (D16): jobs with no work running whose last activity is older than RETENTION_HOURS
+are deleted; 0 disables cleanup.
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import shutil
 import uuid
@@ -55,22 +60,44 @@ class JobStore:
     def config(self, job_id: str) -> Path:
         return self.folder(job_id) / "config.ini"
 
+    def model_3mf(self, job_id: str) -> Path:
+        return self.folder(job_id) / "model.3mf"
+
+    def plate(self, job_id: str) -> Path:
+        return self.folder(job_id) / "plate.3mf"
+
+    def _generation(self, job_id: str) -> int:
+        job = self._jobs.get(job_id)
+        return job.generation if job is not None else 0
+
+    def mesh(self, job_id: str) -> Path:
+        """Cached viewer mesh of the current plate (named by the job generation)."""
+        return self.folder(job_id) / f"plate-{self._generation(job_id)}.mesh"
+
+    def preview(self, job_id: str) -> Path:
+        """Cached G-code preview of the current slice (named by the job generation)."""
+        return self.folder(job_id) / f"preview-{self._generation(job_id)}.bin"
+
     def create(
         self,
         presets: dict[str, str],
         overrides: dict[str, str],
         model_names: list[str],
         config_text: str,
+        plate_settings: dict[str, str] | None = None,
     ) -> Job:
         """Registers a job, creates its folder and writes its config (D22)."""
         job_id = uuid.uuid4().hex
+        now = self._clock()
         job = Job(
             id=job_id,
-            created_at=self._clock(),
+            created_at=now,
             presets=presets,
             overrides=overrides,
             models=model_names,
             gcode_name=gcode_name(model_names, job_id),
+            plate_settings=dict(plate_settings or {}),
+            updated_at=now,
         )
         data = config_text.encode("utf-8")  # before any folder exists: no orphan on failure
         self.models_dir(job_id).mkdir(parents=True)
@@ -81,6 +108,42 @@ class JobStore:
             raise
         self._jobs[job_id] = job
         return job
+
+    def update_config(
+        self,
+        job: Job,
+        presets: dict[str, str],
+        overrides: dict[str, str],
+        config_text: str,
+        plate_settings: dict[str, str],
+    ) -> None:
+        """New settings for a prepared job: writes the config, drops the old slice (D27).
+
+        The caller moves the job back to preparing, which starts a new generation. Raises
+        OSError; then the job and its config are unchanged.
+        """
+        path = self.config(job.id)
+        tmp = path.with_name("config.ini.tmp")
+        try:
+            tmp.write_bytes(config_text.encode("utf-8"))
+            tmp.replace(path)
+        except OSError:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
+            raise
+        # Only once the new config is in place: the old G-code is never downloadable again
+        # (the job leaves `done`), and the worker removes it before slicing in any case (R11).
+        with contextlib.suppress(OSError):
+            self.output(job.id).unlink(missing_ok=True)
+        # Old cached viewer files are never served again (other generation); remove them if
+        # possible, a late write is removed next time or with the job.
+        for pattern in ("plate-*.mesh", "preview-*.bin"):
+            for stale in self.folder(job.id).glob(pattern):
+                with contextlib.suppress(OSError):
+                    stale.unlink()
+        job.presets = presets
+        job.overrides = overrides
+        job.plate_settings = dict(plate_settings)
 
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)
@@ -101,15 +164,14 @@ class JobStore:
         return parse_stats(tail.splitlines())
 
     def cleanup(self, retention_hours: int) -> int:
-        """Deletes finished jobs older than the retention period. Returns how many."""
+        """Deletes idle jobs whose last activity is older than the retention period.
+
+        Jobs with work queued or running are never removed. Returns how many were deleted.
+        """
         if retention_hours <= 0:
             return 0
         limit = self._clock() - timedelta(hours=retention_hours)
-        old = [
-            j.id
-            for j in self._jobs.values()
-            if j.is_final and (j.finished_at or j.created_at) < limit
-        ]
+        old = [j.id for j in self._jobs.values() if not j.is_busy and j.last_activity() < limit]
         for job_id in old:
             self.discard(job_id)
         if old:

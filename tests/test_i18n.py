@@ -7,7 +7,8 @@ import re
 from pathlib import Path
 
 from pocketslicer.config import DEFAULTS
-from pocketslicer.domain.jobs import SliceError
+from pocketslicer.domain.jobs import JobState, SliceError
+from pocketslicer.domain.plate import PlateError
 from pocketslicer.domain.presets import OverrideError
 from pocketslicer.ports import SendError
 
@@ -49,13 +50,19 @@ def test_no_empty_translations() -> None:
 
 def test_every_backend_code_is_translated() -> None:
     errors = _api_error_codes() | {e.value for e in SliceError} | {e.value for e in SendError}
-    errors |= {e.value for e in OverrideError}
+    errors |= {e.value for e in OverrideError} | {e.value for e in PlateError}
     errors |= {"server_unreachable", "unknown_error"}
     assert len(errors) > 10
     for lang in ("en", "it"):
         keys = set(_load(lang))
         missing = {f"error_{c}" for c in errors} - keys
         missing |= {f"warning_{c}" for c in _warning_codes()} - keys
+        assert not missing, (lang, sorted(missing))
+
+
+def test_every_job_state_is_translated() -> None:
+    for lang in ("en", "it"):
+        missing = {f"state_{s.value}" for s in JobState} - set(_load(lang))
         assert not missing, (lang, sorted(missing))
 
 

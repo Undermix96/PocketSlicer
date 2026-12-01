@@ -32,28 +32,39 @@ _PATH = re.compile(
 _MAX_REASON = 300
 
 
+def build_prepare_args(
+    models: Sequence[PurePath], output: PurePath, datadir: PurePath
+) -> list[str]:
+    """Arguments that convert the uploads into one 3MF, file coordinates kept (D27).
+
+    Measured on 2.9.7 (docs/ENGINE.md §3.7): `--merge --dont-arrange --export-3mf` keeps every part
+    and the transforms of input 3MFs, and does not arrange. No config is loaded: the 3MF carries
+    no print settings, so the job config always decides.
+    """
+    if not models:
+        raise ValueError("at least one model is required")
+    args = ["--export-3mf", "--datadir", str(datadir), "--merge", "--dont-arrange"]
+    args += ["--output", str(output)]
+    args += [str(m) for m in models]
+    return args
+
+
 def build_slice_args(
     profile: PurePath,
-    models: Sequence[PurePath],
+    plate: PurePath,
     output: PurePath,
     datadir: PurePath,
     threads: int | None = None,
 ) -> list[str]:
-    """Arguments after the binary name for one G-code export.
+    """Arguments after the binary name for one G-code export of the arranged plate.
 
-    Do not break (R11, docs/ENGINE.md §3.1): with several models pass
-    `--merge --no-dont-arrange`. Never pass `--merge` alone: 2.9.7 crashes (exit 139).
-    Without `--merge`, only the last file ends up in the G-code.
+    Do not break (D27): always `--dont-arrange`, so the engine prints the plate the viewer
+    showed; never `--merge` (the plate is one 3MF, and `--merge` on a slice can crash 2.9.7, R11).
     """
-    if not models:
-        raise ValueError("at least one model is required")
-    args = ["--export-gcode", "--datadir", str(datadir), "--load", str(profile)]
-    if len(models) > 1:
-        args += ["--merge", "--no-dont-arrange"]
+    args = ["--export-gcode", "--datadir", str(datadir), "--load", str(profile), "--dont-arrange"]
     if threads is not None:
         args += ["--threads", str(threads)]
-    args += ["--output", str(output)]
-    args += [str(m) for m in models]
+    args += ["--output", str(output), str(plate)]
     return args
 
 
