@@ -557,3 +557,121 @@ Alternatives rejected:
 
 - Greying out more support fields: differs from the desktop program, and enforce layers matters
   exactly when supports are off.
+
+## D42 — Authentication and audit rounds wait for a later "publishable" phase (2026-12-01)
+
+Decision: P6 ships without authentication; the app stays LAN/VPN only. Authentication and the
+security audit rounds of D32 belong to a later phase that makes the app publishable, planned after
+P6. Amends D10, which asked to revisit this at the start of P6.
+
+Why: Owner's choice on 2026-12-01: P6 is the new interface.
+
+Alternatives rejected:
+
+- A single password from an environment variable in P6: more backend work and tests in a UI phase.
+- Full authentication and audit in P6: a much longer phase.
+
+## D43 — Frontend built with Vite, TypeScript and Preact (2026-12-01)
+
+Decision: The frontend is written in strict TypeScript with Preact and signals, built by Vite;
+three.js comes from npm. Node is used only in a Docker build stage and in CI: the app image still
+serves static files. Dependencies are locked (`package-lock.json`) and updated by Dependabot.
+Supersedes D29 (no build step, vendored three.js). Versions:
+[`docs/research/2026-12-01-p6-stack.md`](docs/research/2026-12-01-p6-stack.md).
+
+Why: Owner's choice on 2026-12-01. About 336 reactive settings, dialogs and two layouts are too
+much for hand-written DOM code; types catch errors against the API and the settings catalogue.
+
+Alternatives rejected:
+
+- Vite and TypeScript without a framework: more code for the same behaviour.
+- No build step: no types, and three.js stays vendored by hand.
+
+## D44 — Dark theme only (2026-12-01)
+
+Decision: The UI has only the dark theme of D37, with `color-scheme: dark`. The light theme of the
+prototype is removed.
+
+Why: Owner's choice on 2026-12-01; the design draws no light variant.
+
+Alternatives rejected:
+
+- Keep a light theme: every token would need an undesigned light value.
+
+## D45 — PWA over HTTPS, plain web UI over LAN HTTP (2026-12-01)
+
+Decision: The same build works both ways. Reached by IP over plain HTTP on the LAN it is a normal
+web page and registers no service worker; behind an HTTPS reverse proxy it is an installable PWA
+with a service worker. All URLs are relative, so a proxy subpath also works. The service worker
+never caches `/api/`.
+
+Why: Owner's choice on 2026-12-01. Browsers allow installation and service workers only in secure
+contexts (research log 2026-12-01-p6-stack §3).
+
+Alternatives rejected:
+
+- Require HTTPS: breaks direct access by IP.
+- No PWA: the owner wants it behind the proxy.
+
+## D46 — Settings catalogue generated, dependency rules written by hand (2026-12-01)
+
+Decision: A script generates the UI settings catalogue (tab, page, group, order, mode, type, unit,
+limits, enum values) and the English and Italian labels from
+`docs/design/prusaslicer-parameters.csv`, the option schema (D24) and the PrusaSlicer 2.9.7 sources
+(choice labels, official Italian translation). Generated files are committed and never edited by
+hand. The dependency rules (greyed fields, forced changes) are transcribed by hand from the design
+brief into one rules module, with a test per rule.
+
+Why: 336 settings cannot be kept in step by hand; the rules exist only as prose tables. The app is
+AGPL-3.0 like PrusaSlicer (D4), so its labels may be reused. This extends D24: the schema still
+holds no display text; the labels live in the UI translation files (D18).
+
+Alternatives rejected:
+
+- Hand-written metadata: drifts from the engine at every upgrade.
+- Serve the metadata from the backend: couples the replaceable frontend (D2) to new endpoints.
+
+## D47 — Invalid values are shown, never corrected; confirmations follow the desktop (2026-12-01)
+
+Decision:
+- A typed value that is not valid (not a number, out of range, wrong form) stays as typed, shows an
+  error with the valid range, and blocks slicing until fixed. The UI never clamps or rewrites it,
+  and has no "Do you mean X%?" prompt.
+- The confirmations of the design brief §3 appear on every change that creates the forbidden
+  combination, including a later change while spiral vase is already on, as in the desktop program.
+
+Why: Owner's choice on 2026-12-01: the server refuses values and never adjusts them; the rules come
+from the desktop program (D41).
+
+Alternatives rejected:
+
+- Clamp like the desktop program: changes a value the user did not choose.
+- Ask about spiral vase only when it is switched on: allows an inconsistent job.
+
+## D48 — The current job is resumed after a reload (2026-12-01)
+
+Decision: The browser keeps the current job id and its preset ids in `localStorage`. Reopening the
+app returns to the plate or the preview while the job exists on the server (retention, D16), and
+silently starts fresh when it does not.
+
+Why: Owner's choice on 2026-12-01: phones close background tabs. No personal data is stored.
+
+Alternatives rejected:
+
+- Start from zero on every load: the upload and the changes are lost.
+- A job list on the server: a feature nobody asked for.
+
+## D49 — What P6 does not build (2026-12-01)
+
+Decision: Drawn or mentioned, but not built: "Slice & print" in one tap; printer status in the
+header; cancelling a slice; adding or removing models in an existing job; the preview top view and
+the moves slider; setting tooltips; dedicated editors for custom values. `bed_shape`,
+`compatible_printers`, `gcode_substitutions` and the ramming parameters are edited as the raw
+`.ini` text, validated by the backend; custom G-code is a multi-line field that the UI converts to
+the `.ini` escapes. Specifications win over mockups: a drawn control is not a feature.
+
+Why: Owner's choice on 2026-12-01.
+
+Alternatives rejected:
+
+- Build the mockup controls that need new API endpoints: not wanted now.

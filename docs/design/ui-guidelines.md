@@ -138,19 +138,16 @@ decision to add the feature behind it.
 - The mockups draw every Simple setting and two Advanced pages (Infill, Support material). The other
   Advanced pages follow the same layout, from the brief.
 
-## 7. Open points for the P6 plan
+## 7. Points settled for P6 (2026-12-01)
 
-- "Slice & print" in one tap is drawn but not decided: today the user slices, looks, then sends.
-  Ask the owner, and keep a confirmation before printing.
-- Not drawn: mobile preview and send screens, adding a model on mobile, the preparing / arranging /
-  ready states and arrangement errors, empty states (no model, no presets), success after sending,
-  custom editors (brief §4) and values for several extruders.
-- Whether the frontend keeps no build step (D29).
-- Whether the brief's "`spiral_vase` on" trigger means the moment it is switched on or the whole time.
-
-- The current page has a light and a dark theme (`frontend/styles.css`). The new design is dark only:
-  decide whether the light theme goes.
-- The page now offers the settings of `frontend/params.json`; the new UI needs all of them with
-  labels, types, ranges, conditions and en/it texts. Decide how that metadata is produced.
-- The plum theme ([`mockups/theme-plum/`](mockups/theme-plum/)) is kept as a possible alternative,
-  not to be built now (D37).
+- "Slice & print" in one tap is drawn but not built (D49).
+- The frontend uses a build step: Vite, TypeScript, Preact (D43).
+- Dark theme only (D44). The plum theme ([`mockups/theme-plum/`](mockups/theme-plum/)) is kept as a
+  possible alternative, not to be built now (D37).
+- Setting metadata is generated, rules are hand-written (D46). Invalid values are shown, not
+  corrected; the brief's confirmations apply to every change, spiral vase included (D47).
+- The current job is resumed after a reload (D48). Other drawn controls that are not built: D49.
+- Not drawn, so designed during the build from the tokens: mobile preview and send screens, adding
+  models on mobile, preparing / arranging / ready states and arrangement errors, empty states,
+  success after sending. With several extruders only the first value is edited (R14).
+- Desktop layout from 1024 px wide, mobile layout below it.
