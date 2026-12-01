@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from test_api import BUNDLE, IDS, Env, form, submit, wait_final, wait_ready
 
 from pocketslicer.api import create_app
@@ -32,9 +34,10 @@ def _inject(e: Env, lines: list[str]) -> None:
     path.write_text(text.replace(head, head + "\n".join(lines) + "\n"), encoding="utf-8")
 
 
-def _err(r) -> dict:  # type: ignore[no-untyped-def]
+def _err(r: Response) -> dict[str, Any]:
     assert r.status_code == 400, r.text
-    return r.json()
+    body: dict[str, Any] = r.json()
+    return body
 
 
 def _code(key: str, value: str, avail: list[str] | None = None) -> str:
