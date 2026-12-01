@@ -477,3 +477,16 @@ Alternatives rejected:
 - Seam position as a quick setting: the owner removed it.
 - Nozzle and bed temperature as two quick settings: the owner wants one item, even with four values.
 - Saving changes as presets: not wanted now.
+
+## D36 — Turning supports on also turns on automatic supports (2026-12-01)
+
+Decision: When the user turns supports on in the UI and the preset has `support_material_auto` off, the
+UI also turns `support_material_auto` on. To test when it is built: a 3MF that already carries painted
+supports.
+
+Why: Owner's choice on 2026-12-01. With automatic supports off, supports appear only where they are
+enforced by hand, and the app has no tool to paint them.
+
+Alternatives rejected:
+
+- Keep the preset value: the switch could turn supports on and produce none.

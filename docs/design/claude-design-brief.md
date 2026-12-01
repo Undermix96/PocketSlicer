@@ -4,7 +4,7 @@ For Claude Design: which settings the web UI has, which come first, and how they
 
 Condensed from [`prusaslicer-parameters.md`](prusaslicer-parameters.md),
 [`prusaslicer-parameters.csv`](prusaslicer-parameters.csv) (also has the Italian names, and the tooltips
-in English) and [`prusaslicer-dependencies.md`](prusaslicer-dependencies.md). Decisions (D34, D35) live in
+in English) and [`prusaslicer-dependencies.md`](prusaslicer-dependencies.md). Decisions (D34–D36) live in
 [`DECISIONS.md`](../../DECISIONS.md), which wins over this file.
 
 ## 1. Modes
@@ -38,8 +38,8 @@ Six items changed on the fly from the main screen. The chosen presets give the s
 Relations inside the quick settings:
 
 - Item 4: `support_material_style` is the only quick setting that is not `[S]`; it is shown in both modes.
-- Item 4: the app has no tool to paint where supports go, so proposal, not decided: turning supports on
-  also turns on `support_material_auto` if the preset has it off.
+- Item 4: the app has no tool to paint where supports go, so turning supports on also turns on
+  `support_material_auto` if the preset has it off (D36).
 - Greyed out: `fill_pattern` when `fill_density` is 0; `support_material_style` when supports are off
   and there is no raft; `brim_width` with `no_brim`.
 - Item 6 belongs to the filament preset; the other items belong to the print preset.
