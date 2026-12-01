@@ -12,6 +12,14 @@
 
 ARG ENGINE_IMAGE=pocketslicer-engine:2.9.7-test
 
+# The web app (D43): Node only here, the image ships the static build.
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web ./
+RUN npm run build
+
 FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
 # hadolint ignore=DL3006
@@ -35,6 +43,7 @@ COPY README.md LICENSE ./
 COPY src ./src
 RUN uv sync --frozen --no-dev
 COPY frontend ./frontend
+COPY --from=web /web/dist ./web
 
 FROM base AS test
 RUN uv sync --frozen

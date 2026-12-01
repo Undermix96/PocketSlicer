@@ -1,5 +1,6 @@
 # Checks on push and pull request (D14): secret scan, shell/Dockerfile lint, Python lint, types
-# and tests. It never builds images: image builds stay manual-only (D7).
+# and tests, and the web app
+# (lint, types, tests, build). It never builds images: image builds stay manual-only (D7).
 # The lint checks live in scripts/lint.sh so CI and local runs are the same; tool images are
 # pinned in scripts/tool-images.sh.
 name: lint
@@ -51,3 +52,37 @@ jobs:
 
       - name: Pytest (engine tests are skipped; they run inside the app image)
         run: uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node (same version as the Docker build stage)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.14.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Biome (lint and format)
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npm test
+
+      - name: Build
+        run: npm run build

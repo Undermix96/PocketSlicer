@@ -1,0 +1,67 @@
+/* Design tokens (D37, docs/design/ui-guidelines.md §2). Every colour of the UI is declared here;
+   other stylesheets and the viewers only read these variables. Dark theme only (D44). */
+:root {
+  color-scheme: dark;
+
+  --bg: #0e0f11;
+  --surface-1: #16181b;
+  --surface-2: #1e2024;
+  --surface-3: #26292e;
+  --line: #2e3136;
+  --control: #6a6e76;
+  --text: #ededef;
+  --muted: #a0a3aa;
+  --disabled-text: #8a8d94;
+  --disabled-line: #3a3d45;
+  --accent: #ffc53d;
+  --accent-hover: #ffd877;
+  --on-accent: #0e0f11;
+  --error: #ff5c6c;
+  --ok: #7fd18b;
+  --view: #131518;
+  --plate-top: #1b1d21;
+  --plate: #23262b;
+  --plate-line: #30333a;
+  --object: #2b2e34;
+  --object-line: #4e525b;
+  --object-top: #3a3e46;
+  --scrim: rgb(8 9 11 / 72%);
+  --shadow: 0 12px 32px rgb(0 0 0 / 60%);
+  --highlight: rgb(237 237 239 / 8%);
+
+  --radius-panel: 16px;
+  --radius-view: 20px;
+  --radius-tile: 12px;
+  --radius-input: 10px;
+  --radius-sheet: 24px;
+  --radius-pill: 999px;
+  --gap-s: 8px;
+  --gap: 12px;
+  --gap-l: 14px;
+  --target: 44px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  /* 3D viewers (P5). Feature-type colours are data colours, not a second UI accent. */
+  --viewer-bg: #131518;
+  --viewer-bed: #23262b;
+  --viewer-bed-edge: #6a6e76;
+  --viewer-grid: #30333a;
+  --viewer-part-1: #8b909b;
+  --viewer-part-2: #ffc53d;
+  --viewer-type-external_perimeter: #e8772e;
+  --viewer-type-perimeter: #f2c037;
+  --viewer-type-overhang_perimeter: #2f6fd6;
+  --viewer-type-internal_infill: #b5302f;
+  --viewer-type-solid_infill: #9a3fb8;
+  --viewer-type-top_solid_infill: #e04d5d;
+  --viewer-type-bridge_infill: #5aa7d9;
+  --viewer-type-gap_fill: #c4b58a;
+  --viewer-type-ironing: #e98ab5;
+  --viewer-type-skirt_brim: #1c9c8f;
+  --viewer-type-support_material: #46a046;
+  --viewer-type-support_material_interface: #9ccc65;
+  --viewer-type-wipe_tower: #8d8d8d;
+  --viewer-type-custom: #6f6f6f;
+  --viewer-type-other: #a0a0a0;
+}

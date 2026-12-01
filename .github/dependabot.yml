@@ -14,6 +14,23 @@ updates:
       docker:
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # The Node build stage of the app image (the engine base comes from an ARG and is not seen).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      docker-app:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -6,6 +6,9 @@
 !LICENSE
 !src/
 !frontend/
+!web/
+web/node_modules
+web/dist
 !tests/
 !engine/test/fixtures/
 **/__pycache__
