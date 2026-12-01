@@ -19,7 +19,7 @@ Alternatives rejected:
 
 ## D2 — Approach: PrusaSlicer CLI in a container, driven by a mobile web app (2026-11-29)
 
-Decision: Run the PrusaSlicer **console (CLI)** build in a Docker container. A web app uploads models, picks profiles, runs the CLI as a background job and sends the G-code to Klipper through the Moonraker API. Backend and frontend talk only over a REST API, and the frontend is a folder of static files that can be replaced. Interactive GUI tools (support/seam painting, modifiers, advanced cut, variable layer height) are out of scope. Manual object placement is postponed; early prototypes use the CLI auto-arrange. Details: [`docs/HANDOFF.md`](docs/HANDOFF.md), sections "Soluzione scelta" and "Decisioni prese".
+Decision: Run the PrusaSlicer **console (CLI)** build in a Docker container. A web app uploads models, picks profiles, runs the CLI as a background job and sends the G-code to Klipper through the Moonraker API. Backend and frontend talk only over a REST API, and the frontend is a folder of static files that can be replaced. Interactive GUI tools (support/seam painting, modifiers, advanced cut, variable layer height) are out of scope. Manual object placement is postponed; early prototypes use the CLI auto-arrange *(superseded by D27, 2026-12-01: the app arranges the plate)*. Details: [`docs/HANDOFF.md`](docs/HANDOFF.md), sections "Soluzione scelta" and "Decisioni prese".
 
 Why: The user wants to slice from a phone, self-hosted, without streaming a remote desktop.
 
@@ -304,3 +304,71 @@ Alternatives rejected:
 
 - A translated code per known message: PrusaSlicer has hundreds of validation messages; the list would always be incomplete.
 - Show the raw engine log: it holds paths and model names, and it is long.
+
+## D27 — The app arranges the plate; the engine slices that plate from a 3MF (2026-12-01)
+
+Decision: Jobs work in two steps. On upload the engine converts the models once into one 3MF
+(`--merge --dont-arrange --export-3mf`, the "model"). The backend arranges the parts on the bed with
+its own algorithm (pure domain code): it only changes the translation of each `<item>` transform,
+keeps rotations, never rotates parts, and centres a single part on the bed. Parts that cannot fit
+the bed refuse the plate with a stable code before slicing. The arranged 3MF (the "plate") is what
+the plate viewer shows and what the engine slices, with `--dont-arrange`. Changing presets or
+overrides re-arranges without the engine and without re-uploading. Do not break: the engine never
+re-arranges a plate (`--dont-arrange` on every slice), or the viewer would show a different plate
+from the one printed. This supersedes the "auto-arrange by the CLI" of D2 and the `--merge
+--no-dont-arrange` slice of P2; HANDOFF "Dopo" already planned 3MF transforms plus `--dont-arrange`
+for manual placement, which will reuse this path.
+
+Why: Measured on 2.9.7 (docs/ENGINE.md §3.7): the CLI arranges only inside the slice action and
+cannot export its arrangement, but it slices a 3MF at its transforms exactly. The owner wants the
+plate viewer to show the real positions before slicing (owner's choice on 2026-12-01, between this,
+a plate only after slicing, and an indicative browser layout). Loading a large STL costs the engine
+about 40 s while slicing the converted 3MF takes 7 s, so converting once also makes re-slicing faster.
+
+Alternatives rejected:
+
+- Plate shown only after slicing, with PrusaSlicer's arrangement read from the G-code: no preview of
+  positions before slicing.
+- Indicative layout in the browser, sliced with the CLI arrangement: positions could change.
+- A full slice to learn the arrangement before showing it: costs a slice per settings change.
+
+## D28 — Viewer data is served as compact binary built by the backend and cached in the job folder (2026-12-01)
+
+Decision: The backend (pure domain code) builds two versioned little-endian binary formats: the
+**plate mesh** (per part: indexed vertices with the plate transform applied) and the **G-code
+preview** (per layer: Z, height; per extrusion path: feature type, width, vertex count, vertices as
+uint16 at 0.01 mm from the bed origin; a type table naming PrusaSlicer's `;TYPE:` values). The
+preview parser follows G0/G1/G2/G3 (arcs linearized), G90/G91, M82/M83, G92 and the PrusaSlicer
+comments; only extruding moves are kept. The browser decodes them in a Web Worker. Both files are
+derived data cached in the job folder with the job's retention and rebuilt when missing: an
+exception to the owner's rule "never store derived data", because building them costs seconds
+(docs/ENGINE.md §3.7). Travel moves are not in the format yet; the version and the open type table
+let them be added later.
+
+Why: Owner's choice on 2026-12-01: parse in the backend so the phone downloads a few MB and parses
+no text; revisit after long use if needed. A 480k-triangle plate is a 39 MB XML that a phone
+should not parse; the G-code preview is about 7 times smaller than the G-code.
+
+Alternatives rejected:
+
+- Raw G-code parsed in the browser: large download and parsing on the phone.
+- three.js 3MFLoader for the plate: parses the 3MF XML in the browser (research log 2026-12-01 §1).
+- JSON: several times larger than the binary.
+
+## D29 — three.js vendored and loaded through an import map, no build step (2026-12-01)
+
+Decision: The frontend stays without a build step. three.js r187 (MIT) is vendored in
+`frontend/vendor/three/`: `three.module.js`, `three.core.js`, `OrbitControls.js` and the license,
+unchanged from the npm tarball (integrity checked). A README there gives the version, the date of
+the check and the update steps; a test checks the SHA-256 of every vendored file. Modules import
+`three` and `three/addons/…` through an import map in `index.html`, the same specifiers a bundler
+uses. Updates are manual (Dependabot does not see vendored files, R16).
+
+Why: Owner's choice on 2026-12-01, after weighing a later, richer UI (P6): the import map keeps the
+viewer code bundler-ready, so adopting npm and a bundler in P6 means removing the import map and
+`vendor/`, not rewriting the viewers. The P6 stack is chosen in P6, with its design.
+
+Alternatives rejected:
+
+- npm + a bundler now: brings Node and a build step into the image before the P6 stack is designed.
+- A CDN: the owner's rule bundles every asset locally.

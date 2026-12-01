@@ -231,3 +231,35 @@ value or preset name is recorded here.
 - The engine's last non-progress line is the reason in every case; a model load error is prefixed
   by a Boost log stamp (`[time] [thread] [error]`). The app reports all of these as
   `slice_rejected` with that line, sanitized (D26).
+
+### 3.7 Plate export and slicing from a 3MF (measured 2026-12-01, P5 spike)
+
+Invented inputs: `engine/test/fixtures/` (cube, pyramid, `printer-invented.ini`, 220 × 220 bed) and a
+generated torus of 480,000 triangles (binary STL, 24 MB, not committed). Test VM, 4 CPUs.
+
+- **The CLI cannot export its own arrangement.** `--merge --no-dont-arrange --export-3mf` (also with
+  `--export-gcode` in the same run, either order) writes a 3MF whose `<item>` transforms are the
+  identity: the parts overlap at their file coordinates. The arrangement happens only inside the
+  slice action, on an internal copy (`EXCLUDE_OBJECT_DEFINE` in the G-code shows the arranged
+  centres, the 3MF does not).
+- **`--merge --dont-arrange --export-3mf`** collects STL and 3MF inputs into one 3MF: one `<object>`
+  per part, one `<item>` per placed instance; transforms already in an input 3MF (rotation and
+  translation) are kept, STL parts get the identity with their file coordinates (the torus keeps
+  x = 5–115). One file alone works the same. `--merge` did not crash here (the crash in §3.1 is in
+  the slice action).
+- **Slicing a 3MF keeps its positions exactly.** Item transforms changed by hand (cube translated to
+  30,40; pyramid rotated 90° and translated) gave `EXCLUDE_OBJECT_DEFINE` centres and polygons equal
+  to the expected footprints to 0.001 mm, with `--dont-arrange` and also without it (a single 3MF
+  input is not re-arranged).
+- **Load time dominates for large meshes.** Torus STL: `--info` 43 s, `--export-3mf` 42 s,
+  `--export-gcode` 46 s. Slicing the exported 3MF with `--dont-arrange`: **7 s**. The 3MF is 4.5 MB
+  (zip) holding a 39 MB XML (240,008 vertices); Python `iterparse` reads its vertices in 1.2 s.
+- **G-code comments** (plain text, `gcode_flavor = klipper`, `arc_fitting = disabled`): per layer
+  `;LAYER_CHANGE`, `;Z:`, `;HEIGHT:`; per feature `;TYPE:<name>` and `;WIDTH:`. Types seen:
+  `Custom`, `Skirt/Brim`, `Perimeter`, `External perimeter`, `Overhang perimeter`, `Internal infill`,
+  `Solid infill`, `Support material`, `Support material interface`. `G90`, `M82` (absolute E in
+  the invented printer) and `G92 E0` appear; no `G2`/`G3` with arc fitting disabled.
+- **Preview size (prototype parser, not repo code).** Torus 3MF at 0.1 mm layers, 30 % infill,
+  supports: G-code 12.6 MB, 473,888 lines, 299 layers, sliced in 12 s. Extrusion paths: 7,907 paths,
+  427,096 vertices; Python 3.13 parse **1.2 s**; quantized (uint16 at 0.01 mm) **1.73 MB**, gzip
+  1.52 MB. Larger G-codes scale about linearly (estimate, not measured).
