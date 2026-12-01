@@ -111,7 +111,7 @@ A field is greyed out (not hidden) when its condition is false. Fields not liste
 | `compatible_prints_condition` | `compatible_prints` is empty |
 | `idle_temperature` | its own on/off checkbox is on (off = `nil`) |
 
-#### Filament overrides (each has its own on/off checkbox; off = `nil`, the printer value applies)
+#### Filament overrides (each has its own on/off checkbox; off = `nil`, not set by the filament)
 
 | Fields | Editable when |
 | --- | --- |

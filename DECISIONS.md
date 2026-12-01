@@ -445,3 +445,35 @@ Alternatives rejected:
 
 - Refuse `%` for `first_layer_height` in the backend with a translated error: one more special
   case for a value the engine already refuses.
+
+## D34 — Two setting modes in the UI: Simple and Advanced (2026-12-01)
+
+Decision: The web UI has two setting modes. Simple shows PrusaSlicer's Simple settings. Advanced shows
+PrusaSlicer's Advanced and Expert settings as well: the two desktop modes are merged. The design brief is
+[`docs/design/claude-design-brief.md`](docs/design/claude-design-brief.md).
+
+Why: Owner's choice on 2026-12-01.
+
+Alternatives rejected:
+
+- Three modes as in the desktop program: the owner wants the two upper ones merged.
+
+## D35 — Quick settings and editing scope of the UI (2026-12-01)
+
+Decision:
+- Six quick settings on the main screen: layer height, infill, walls and shells, supports, brim,
+  temperatures (nozzle and bed, first and other layers: four values in one item). Their keys are in the
+  design brief (D34). They are shown in both modes, including the support style, which is not a
+  PrusaSlicer Simple setting.
+- Simple mode also has a screen with all Simple settings.
+- Advanced mode includes the filament, print and printer settings and the custom G-code pages; the printer
+  settings are a separate section.
+- Changes are valid for the current slice only; nothing is saved to a preset.
+
+Why: Owner's choice on 2026-12-01.
+
+Alternatives rejected:
+
+- Seam position as a quick setting: the owner removed it.
+- Nozzle and bed temperature as two quick settings: the owner wants one item, even with four values.
+- Saving changes as presets: not wanted now.
