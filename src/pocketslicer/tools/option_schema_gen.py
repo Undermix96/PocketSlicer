@@ -101,6 +101,39 @@ class Option:
         return out
 
 
+def strip_comments(source: str) -> str:
+    """C++ source without `//` and `/* */` comments; string and char literals are kept.
+
+    Comments become blanks with their newlines kept, so positions by line stay the same.
+    Commented-out options and limits (for example `// def->min = 0;`) must not reach the schema
+    (found by an independent check on 2026-12-01).
+    """
+    out: list[str] = []
+    i, n = 0, len(source)
+    while i < n:
+        c = source[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and source[j] != c and source[j] != "\n":
+                j += 2 if source[j] == "\\" else 1
+            out.append(source[i : j + 1])
+            i = j + 1
+        elif source.startswith("//", i):
+            j = source.find("\n", i)
+            j = n if j == -1 else j
+            out.append(" " * (j - i))
+            i = j
+        elif source.startswith("/*", i):
+            j = source.find("*/", i + 2)
+            j = n if j == -1 else j + 2
+            out.append("".join(ch if ch == "\n" else " " for ch in source[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def _matching_paren(text: str, open_at: int) -> int:
     """Index of the ')' closing the '(' at open_at, skipping string literals."""
     depth, i = 0, open_at
@@ -300,8 +333,9 @@ def preset_keys(preset_source: str, config_source: str) -> dict[str, list[str]]:
 
 
 def build_schema(config_source: str, preset_source: str, tag: str) -> dict[str, Any]:
-    options = parse_options(config_source)
-    presets = preset_keys(preset_source, config_source)
+    config_code, preset_code = strip_comments(config_source), strip_comments(preset_source)
+    options = parse_options(config_code)
+    presets = preset_keys(preset_code, config_code)
     missing = sorted({k for keys in presets.values() for k in keys} - options.keys())
     if missing:
         raise SchemaError(f"preset keys without a definition: {missing}")

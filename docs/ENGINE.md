@@ -274,3 +274,18 @@ generated torus of 480,000 triangles (binary STL, 24 MB, not committed). Test VM
   `--merge --dont-arrange --export-3mf`, arrange in the app, slice the plate with
   `--dont-arrange`. The `EXCLUDE_OBJECT_DEFINE` centres equal the arranged footprints' centres
   to 0.01 mm (cube + pyramid, 220 × 220 bed).
+
+### 3.8 Legacy value handling (read and measured 2026-12-01)
+
+- `handle_legacy` in `PrintConfig.cpp` (2.9.7) rewrites some values on load: `octoprint_*` keys become
+  the print host keys; `fill_density` without `%` is multiplied by 100; `perimeter_acceleration = 25`
+  and `infill_acceleration = 50` become 0; `skirt_height = -1` becomes `draft_shield = enabled`;
+  old enum values (`pillars`, `draft_shield` and `gcode_label_objects` as 0/1, …) are mapped. The app
+  refuses these as overrides (D30).
+- `first_layer_height = 50%` and `150%` (invented printer, 0.4 mm nozzle, layer 0.2 mm): exit 0, no
+  G-code, `First layer height can't be greater than nozzle diameter`. The value is not read as a
+  percentage of the layer height; the engine refuses it, and the app shows that reason (D26).
+  `first_layer_height = 0.1` slices with `;Z:0.1` as expected.
+- The schema generator strips `//` and `/* */` comments before parsing (2026-12-01): commented-out
+  options (`infill_only_where_needed`, `pad_edge_radius`) and limits (`min = 0` of the two support
+  contact distances) are no longer in `option_schema.json`.

@@ -17,11 +17,33 @@ from pocketslicer.domain.options import OptionSchema, is_single_line, valid_valu
 # Do not break (D23): these keys never reach a job config. `post_process` runs programs inside
 # the container; the print host keys can hold credentials. Dropped on read, refused as overrides,
 # never returned by the API and never logged. Tied to the pinned engine (D3): review on upgrade.
-DENIED_KEYS = frozenset({"post_process", "host_type", "print_host"})
+# The `octoprint_*` names are legacy aliases the engine still maps to the print host keys
+# (`handle_legacy` in PrintConfig.cpp, 2.9.7): an old bundle can carry an API key under them (D30).
+DENIED_KEYS = frozenset(
+    {
+        "post_process",
+        "host_type",
+        "print_host",
+        "octoprint_apikey",
+        "octoprint_host",
+        "octoprint_cafile",
+    }
+)
 DENIED_PREFIXES = ("printhost_",)
 # Do not break (D25): values the app needs whatever the presets say. Klipper reads only plain-text
 # G-code, and the statistics are parsed from text. Set last in every job config; never overridable.
 FIXED_VALUES = {"binary_gcode": "0"}
+
+# Do not break (D30): the engine reads these values without "%" as fractions and multiplies them
+# by 100 (`handle_legacy`, 2.9.7): `fill_density = 1` would print solid. Overrides need the "%".
+PERCENT_SIGN_REQUIRED = frozenset({"fill_density"})
+# Do not break (D30): exact values the engine silently rewrites (`handle_legacy`, 2.9.7), refused
+# as overrides so the G-code never differs from what was asked. Other legacy rewrites are already
+# refused by the schema (closed enums, unknown keys); tests/test_backend_bugs_b1_b4.py checks it.
+# Values with blanks around them are already refused by valid_value.
+REWRITTEN_VALUES = frozenset(
+    {("perimeter_acceleration", "25"), ("infill_acceleration", "50"), ("skirt_height", "-1")}
+)
 
 MAX_OVERRIDES = 1000
 
@@ -160,7 +182,11 @@ def validate_overrides(
         spec = schema.options.get(key)
         if spec is None or key not in available:
             raise OverrideRejectedError(OverrideError.UNKNOWN_PARAMETER, key)
-        if not valid_value(spec, value):
+        if (
+            not valid_value(spec, value)
+            or (key in PERCENT_SIGN_REQUIRED and not value.endswith("%"))
+            or (key, value) in REWRITTEN_VALUES
+        ):
             raise OverrideRejectedError(OverrideError.INVALID_VALUE, key)
         result[key] = value
     return result

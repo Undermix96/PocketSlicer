@@ -372,3 +372,39 @@ Alternatives rejected:
 
 - npm + a bundler now: brings Node and a build step into the image before the P6 stack is designed.
 - A CDN: the owner's rule bundles every asset locally.
+
+## D30 — Overrides the engine would reinterpret are refused (2026-12-01)
+
+Decision: Extends D23 and D24 with three rules tied to PrusaSlicer 2.9.7 (`handle_legacy` in
+`PrintConfig.cpp`), all in `domain/presets.py`:
+- the legacy keys `octoprint_apikey`, `octoprint_host` and `octoprint_cafile` are denied like the
+  print host keys (dropped from presets on read, refused as overrides, never written or returned);
+- a `fill_density` override must end with `%` (`invalid_parameter_value` otherwise);
+- the exact values `perimeter_acceleration = 25`, `infill_acceleration = 50` and
+  `skirt_height = -1` are refused as overrides (`invalid_parameter_value`).
+The other legacy rewrites are already refused by the schema (closed enums, keys not in the schema);
+a test checks it. Review this list when the engine changes (D3).
+
+Why: Found by an independent check on 2026-12-01 (bugs B1, B2, B5). The engine maps the
+`octoprint_*` names to the print host keys, so an old bundle could carry an API key into the job
+config. It multiplies a `fill_density` without `%` by 100 (`1` prints solid). It silently rewrites
+the three exact values (accelerations to 0, `skirt_height = -1` to `draft_shield = enabled`).
+Owner's choice on 2026-12-01: refuse rather than convert.
+
+Alternatives rejected:
+
+- Add the `%` to `fill_density` automatically: changes the value without telling the caller.
+- Accept the rewritten values and document them: the G-code would differ from what was asked.
+
+## D31 — Machine limit overrides stay accepted by the API (2026-12-01)
+
+Decision: The backend keeps accepting overrides of the machine limit keys (`machine_max_*` and the
+other `s_Preset_machine_limits_options`) like any other preset key (D23). The page does not offer
+them (owner's choice for the UI).
+
+Why: Owner's choice on 2026-12-01, after an independent check pointed out that the UI and the API
+differ here. D23 lets users change every parameter; the UI only chooses what it shows.
+
+Alternatives rejected:
+
+- Refuse them as `parameter_not_allowed`: narrows D23 for keys that are not a security risk.

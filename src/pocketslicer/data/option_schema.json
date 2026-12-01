@@ -69,7 +69,6 @@
    "infill_extruder",
    "infill_extrusion_width",
    "infill_first",
-   "infill_only_where_needed",
    "infill_overlap",
    "infill_speed",
    "inherits",
@@ -1365,10 +1364,6 @@
   "infill_first": {
    "type": "bool"
   },
-  "infill_only_where_needed": {
-   "type": "bool",
-   "category": "Infill"
-  },
   "infill_overlap": {
    "type": "float_or_percent",
    "category": "Advanced"
@@ -1777,11 +1772,6 @@
    "type": "float",
    "min": 0.0,
    "max": 30.0,
-   "category": "Pad"
-  },
-  "pad_edge_radius": {
-   "type": "float",
-   "min": 0.0,
    "category": "Pad"
   },
   "pad_enable": {
@@ -2272,7 +2262,6 @@
   },
   "support_material_bottom_contact_distance": {
    "type": "float",
-   "min": 0.0,
    "category": "Support material"
   },
   "support_material_bottom_interface_layers": {
@@ -2291,7 +2280,6 @@
   },
   "support_material_contact_distance": {
    "type": "float",
-   "min": 0.0,
    "category": "Support material"
   },
   "support_material_enforce_layers": {
