@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>desktop-advanced (mockup, invented sample data)</title>
+<style>
+
+body{margin:0;background:#1A1420}
+a{color:#FF7FB5}a:hover{color:#FFB3D3}
+button,input,select{font:inherit}
+
+</style>
+</head>
+<body>
+
+
+<div style="--bg: #1A1420; --s1: #221A2A; --s2: #2D2336; --s3: #3A2E45; --line: #3A2E45; --text: #F3ECF6; --muted: #B6A8C0; --accent: #FF5FA2; --onAccent: #1A1420; --primary: #F3ECF6; --onPrimary: #1A1420; --changed: #FFC857; --view: #1F1826; --plate: #2D2336; --plateLine: #3A2E45; --obj: #4A3B58; --objLine: #5E4C70; --objTop: #634D77; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 0 20px; min-height: 58px; border-bottom: 1px solid var(--line)">
+    <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em">PocketSlicer</span>
+    <div style="display: flex; gap: 2px; background: var(--s1); border-radius: 12px; padding: 3px">
+      <button aria-pressed="true" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--s3); color: var(--text); font-weight: 600">Prepare</button>
+      <button aria-pressed="false" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600">Preview</button>
+    </div>
+    <span style="flex: 1"></span>
+    <div role="radiogroup" aria-label="Settings editor" style="display: flex; gap: 2px; background: var(--s1); border-radius: 12px; padding: 3px">
+      <label style="min-height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; color: var(--muted); font-weight: 600"><input type="radio" name="mBa" style="position: absolute; opacity: 0">Simple</label>
+      <label style="min-height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; background: var(--accent); color: var(--onAccent); font-weight: 700"><input type="radio" name="mBa" checked style="position: absolute; opacity: 0">Advanced</label>
+    </div>
+    <span style="color: var(--muted)">klipper.lan · idle</span>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px">
+    <nav aria-label="Setting groups" style="flex: 1 1 220px; max-width: 250px; box-sizing: border-box; border-radius: 16px; background: var(--s1); padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 10px">Process<select style="min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px; font-size: 14px; color-scheme: dark"><option>0.20 mm Standard</option></select></label>
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; color: var(--text); text-decoration: none">Quality<span style="color: var(--muted)">5</span></a>
+      <a href="#" aria-current="true" style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; background: var(--s2); color: var(--text); text-decoration: none; font-weight: 600; box-shadow: inset 3px 0 0 var(--accent)">Infill<span style="color: var(--changed)">1 changed</span></a>
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; color: var(--text); text-decoration: none">Skirt and brim<span style="color: var(--changed)">1 changed</span></a>
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; color: var(--text); text-decoration: none">Support<span style="color: var(--muted)">3</span></a>
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; color: var(--text); text-decoration: none">Temperature<span style="color: var(--muted)">4</span></a>
+      <div style="height: 1px; background: var(--line); margin: 10px 0"></div>
+      <a href="#" style="min-height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; color: var(--text)">Only changed (2)</a>
+      <span style="margin-top: auto; font-size: 12px; color: var(--muted); line-height: 1.5">Every key the server whitelist allows. Names match the profile .ini file.</span>
+    </nav>
+
+    <main aria-label="Infill settings" style="flex: 999 1 560px; min-width: 0; border-radius: 16px; background: var(--s1); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Infill</h1>
+        <span style="flex: 1"></span>
+        <label style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); width: 280px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M11 11 L15 15" stroke="currentColor" stroke-width="1.6"></path></svg><input placeholder="Search settings or keys" aria-label="Search settings" style="flex: 1; border: 0; background: transparent; color: var(--text); min-height: 36px"></label>
+      </div>
+      <div style="overflow-x: auto; border-radius: 12px; border: 1px solid var(--line)">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr style="background: var(--s2); text-align: left; color: var(--muted); font-size: 12px">
+            <th scope="col" style="padding: 10px 14px; font-weight: 600">Setting</th><th scope="col" style="padding: 10px 14px; font-weight: 600">Key</th><th scope="col" style="padding: 10px 14px; font-weight: 600">This job</th><th scope="col" style="padding: 10px 14px; font-weight: 600">Profile</th><th scope="col" style="padding: 10px 14px; font-weight: 600">Reset</th>
+          </tr></thead>
+          <tbody>
+            <tr style="border-top: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--changed)"><td style="padding: 10px 14px; font-weight: 600">Density</td><td style="padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted)">fill_density</td><td style="padding: 6px 14px"><input aria-label="fill_density" value="18%" style="width: 90px; min-height: 34px; border-radius: 8px; border: 1.5px solid var(--changed); background: var(--s2); color: var(--text); padding: 0 8px"></td><td style="padding: 10px 14px; color: var(--muted)">15%</td><td style="padding: 6px 14px"><button style="min-height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: var(--s3); color: var(--text)">Reset</button></td></tr>
+            <tr style="border-top: 1px solid var(--line)"><td style="padding: 10px 14px">Pattern</td><td style="padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted)">fill_pattern</td><td style="padding: 6px 14px"><select aria-label="fill_pattern" style="min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--text); color-scheme: dark"><option>gyroid</option></select></td><td style="padding: 10px 14px; color: var(--muted)">gyroid</td><td></td></tr>
+            <tr style="border-top: 1px solid var(--line)"><td style="padding: 10px 14px">Angle</td><td style="padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted)">fill_angle</td><td style="padding: 6px 14px"><input aria-label="fill_angle" value="45°" style="width: 90px; min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px"></td><td style="padding: 10px 14px; color: var(--muted)">45°</td><td></td></tr>
+            <tr style="border-top: 1px solid var(--line)"><td style="padding: 10px 14px">Top solid layers</td><td style="padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted)">top_solid_layers</td><td style="padding: 6px 14px"><input aria-label="top_solid_layers" value="5" style="width: 90px; min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px"></td><td style="padding: 10px 14px; color: var(--muted)">5</td><td></td></tr>
+            <tr style="border-top: 1px solid var(--line)"><td style="padding: 10px 14px">Bottom solid layers</td><td style="padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted)">bottom_solid_layers</td><td style="padding: 6px 14px"><input aria-label="bottom_solid_layers" value="4" style="width: 90px; min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px"></td><td style="padding: 10px 14px; color: var(--muted)">4</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <span style="color: var(--muted); font-size: 13px">Changes apply to this job only. The profile file is not modified.</span>
+    </main>
+
+    <aside aria-label="Job" style="flex: 1 1 280px; max-width: 320px; display: flex; flex-direction: column; gap: 12px">
+      <section aria-label="Plate" style="position: relative; height: 200px; border-radius: 16px; background: var(--view); overflow: hidden">
+        <svg viewBox="0 0 800 480" style="position: absolute; left: 0; top: 8px; width: 100%; height: 180px" role="img" aria-label="Small plate preview">
+          <defs><path id="rba-br" d="M76 130 h50 a6 6 0 0 1 6 6 v28 a6 6 0 0 1 -6 6 h-50 a6 6 0 0 1 -6 -6 v-28 a6 6 0 0 1 6 -6 z M101 142 a8 8 0 1 0 0.01 0 z" fill-rule="evenodd" vector-effect="non-scaling-stroke"></path></defs>
+          <g transform="matrix(1.126 0.65 -1.126 0.65 400 40)"><rect width="300" height="300" rx="14" style="fill: var(--plate); stroke: var(--plateLine)" vector-effect="non-scaling-stroke"></rect><g style="fill: var(--objTop)"><rect x="150" y="118" width="50" height="10" rx="5"></rect><rect x="150" y="134" width="50" height="10" rx="5"></rect><rect x="150" y="150" width="50" height="10" rx="5"></rect><rect x="150" y="166" width="50" height="10" rx="5"></rect></g></g>
+          <g style="fill: var(--obj); stroke: var(--objLine)"><use href="#rba-br" transform="matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#rba-br" transform="translate(0 -18) matrix(1.126 0.65 -1.126 0.65 400 40)"></use></g>
+          <use href="#rba-br" transform="translate(0 -36) matrix(1.126 0.65 -1.126 0.65 400 40)" style="fill: var(--objTop); stroke: var(--accent)"></use>
+        </svg>
+        <span style="position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted)">5 objects · CoreXY 300 · PETG Black</span>
+      </section>
+      <section style="border-radius: 16px; background: var(--s1); padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-weight: 700">Changed in this job</span>
+        <span style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px"><span>fill_density</span><span style="color: var(--changed)">15% → 18%</span></span>
+        <span style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px"><span>brim_width</span><span style="color: var(--changed)">0 → 4</span></span>
+      </section>
+      <section style="margin-top: auto; border-radius: 16px; background: var(--s1); padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="color: var(--muted)">Last slice 2h 14m · out of date</span>
+        <button style="min-height: 48px; border-radius: 12px; border: 0; background: var(--primary); color: var(--onPrimary); font-weight: 700">Slice &amp; print</button>
+        <button style="min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600">Slice only</button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+</body>
+</html>

@@ -4,7 +4,7 @@ For Claude Design: which settings the web UI has, which come first, and how they
 
 Condensed from [`prusaslicer-parameters.md`](prusaslicer-parameters.md),
 [`prusaslicer-parameters.csv`](prusaslicer-parameters.csv) (also has the Italian names, and the tooltips
-in English) and [`prusaslicer-dependencies.md`](prusaslicer-dependencies.md). Decisions (D34–D36) live in
+in English) and [`prusaslicer-dependencies.md`](prusaslicer-dependencies.md). Decisions (D34–D41) live in
 [`DECISIONS.md`](../../DECISIONS.md), which wins over this file.
 
 ## 1. Modes
@@ -14,8 +14,8 @@ in English) and [`prusaslicer-dependencies.md`](prusaslicer-dependencies.md). De
 | Simple / Semplice | entries marked `[S]` in §4, plus one quick sub-setting (§2) | 40 + 1 |
 | Advanced / Avanzata | all of §4: PrusaSlicer's Advanced and Expert modes are merged into it | 336 |
 
-- The quick settings (§2) are on the main screen in both modes.
-- Each mode also has a screen with its full list.
+- The quick settings (§2) are the main screen, which has no mode toggle (D38).
+- One settings screen has the Simple / Advanced toggle and shows the full list of the chosen mode (D38).
 - Settings are organised in tabs (Print, Filament, Printer), then page, then group. The Printer tab is a
   separate section, because a wrong value there can cause trouble on the machine.
 - A changed value is valid for the current slice only. Nothing is saved back to a preset.
@@ -37,7 +37,7 @@ Six items changed on the fly from the main screen. The chosen presets give the s
 
 Relations inside the quick settings:
 
-- Item 4: `support_material_style` is the only quick setting that is not `[S]`; it is shown in both modes.
+- Item 4: `support_material_style` is the only quick setting that is not `[S]`; it is shown with the quick settings anyway.
 - Item 4: the app has no tool to paint where supports go, so turning supports on also turns on
   `support_material_auto` if the preset has it off (D36).
 - Greyed out: `fill_pattern` when `fill_density` is 0; `support_material_style` when supports are off

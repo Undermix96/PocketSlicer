@@ -67,7 +67,7 @@ attaches the engine source.
 | `Dockerfile`, `compose.example.yaml`, `.env.example` | App image and example deployment |
 | `engine/` | PrusaSlicer console engine image: Dockerfile, build guide, smoke test |
 | `scripts/` | Lint checks shared by CI and local runs, pre-commit secret scan |
-| `docs/` | Handoff, technical notes, research log, risk register |
+| `docs/` | Handoff, technical notes, research log, risk register, UI design (`docs/design/`) |
 | `DECISIONS.md` | Architectural decisions `D<n>` |
 | `CLAUDE.md` | Where project information lives, rules for AI-assisted work |
 | `LICENSE` | AGPL-3.0 text |
@@ -82,6 +82,7 @@ There is **no authentication yet** (see D10): anyone who reaches the page can st
 - [`docs/HANDOFF.md`](docs/HANDOFF.md): original project handoff (Italian)
 - [`docs/TECH_NOTES.md`](docs/TECH_NOTES.md): build, CLI and Moonraker notes (Italian)
 - [`docs/research/`](docs/research/): checked facts with sources and dates
+- [`docs/design/`](docs/design/README.md): UI design: guidelines, mockups, settings brief and parameter reference
 - [`docs/RISKS.md`](docs/RISKS.md): risk register
 - [`docs/ENGINE.md`](docs/ENGINE.md): engine build and measured CLI behaviour
 

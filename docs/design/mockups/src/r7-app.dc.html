@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PocketSlicer — quick settings and settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0F11}
+a{color:#FFC53D}a:hover{color:#FFD877}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled,input:disabled{cursor:default}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+
+<sc-if value="{{isDesktop}}" hint-placeholder-val="{{true}}">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 0 20px; min-height: 58px; border-bottom: 1px solid #2E3136">
+    <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em">PocketSlicer</span>
+    <sc-if value="{{isQuick}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 2px; background: #16181B; border-radius: 12px; padding: 3px">
+        <button aria-pressed="true" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: #26292E; color: #EDEDEF; font-weight: 600">Prepare</button>
+        <button aria-pressed="false" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: #A0A3AA; font-weight: 600">Preview</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{goQuick}}" style="min-height: 40px; padding: 0 14px; border: 1.5px solid #6A6E76; border-radius: 10px; background: transparent; color: #EDEDEF; font-weight: 600">← Back to plate</button>
+      <span style="font-size: 18px; font-weight: 700">Settings</span>
+      <div role="group" aria-label="Settings mode" style="display: flex; gap: 2px; background: #16181B; border-radius: 12px; padding: 3px">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+      </div>
+    </sc-if>
+    <span style="flex: 1"></span>
+    <span style="color: #A0A3AA">klipper.lan · idle</span>
+    <sc-if value="{{isQuick}}" hint-placeholder-val="{{true}}">
+      <button onClick="{{goSettings}}" style="min-height: 40px; padding: 0 16px; border: 1.5px solid #6A6E76; border-radius: 10px; background: transparent; color: #EDEDEF; font-weight: 600">All settings</button>
+    </sc-if>
+  </header>
+
+  <sc-if value="{{isQuick}}" hint-placeholder-val="{{true}}">
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px; align-items: stretch">
+    <aside aria-label="Profile and objects" style="flex: 1 1 250px; max-width: 280px; display: flex; flex-direction: column; gap: 12px">
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-weight: 700">Presets</span>
+        <button style="min-height: 48px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; text-align: left; padding: 6px 10px"><span style="display: block; font-size: 11px; color: #A0A3AA">Printer</span>DIY CoreXY 300</button>
+        <button style="min-height: 48px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; text-align: left; padding: 6px 10px"><span style="display: block; font-size: 11px; color: #A0A3AA">Filament</span>PETG Black</button>
+        <button style="min-height: 48px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; text-align: left; padding: 6px 10px"><span style="display: block; font-size: 11px; color: #A0A3AA">Print</span>0.20 mm Standard</button>
+      </section>
+      <section aria-label="Objects" style="flex: 1; border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Objects</span><button style="min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">+ Add</button></div>
+        <div style="display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 10px; background: #1E2024; box-shadow: inset 3px 0 0 #FFC53D"><span>bracket_v3.stl</span><span>×1</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 9px 10px"><span>cable_clip.3mf</span><span>×4</span></div>
+      </section>
+    </aside>
+
+    <main aria-label="Plate" style="flex: 999 1 480px; min-width: 0; position: relative; min-height: 620px; border-radius: 20px; background: #131518; overflow: hidden">
+      <svg viewBox="0 0 800 480" style="position: absolute; left: 5%; top: 8%; width: 90%; height: 80%" role="img" aria-label="Plate with a bracket and four cable clips">
+        <defs>
+          <path id="r7-br" d="M76 130 h50 a6 6 0 0 1 6 6 v28 a6 6 0 0 1 -6 6 h-50 a6 6 0 0 1 -6 -6 v-28 a6 6 0 0 1 6 -6 z M101 142 a8 8 0 1 0 0.01 0 z" fill-rule="evenodd" vector-effect="non-scaling-stroke"></path>
+          <g id="r7-cl"><rect x="150" y="118" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="134" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="150" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="166" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect></g>
+        </defs>
+        <g transform="matrix(1.126 0.65 -1.126 0.65 400 40)">
+          <rect width="300" height="300" rx="14" fill="#23262B" stroke="#30333A" vector-effect="non-scaling-stroke"></rect>
+          <path d="M75 0V300M150 0V300M225 0V300M0 75H300M0 150H300M0 225H300" stroke="#30333A" vector-effect="non-scaling-stroke"></path>
+        </g>
+        <g fill="#2B2E34" stroke="#4E525B"><use href="#r7-br" transform="matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#r7-br" transform="translate(0 -12) matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#r7-br" transform="translate(0 -24) matrix(1.126 0.65 -1.126 0.65 400 40)"></use></g>
+        <use href="#r7-br" transform="translate(0 -36) matrix(1.126 0.65 -1.126 0.65 400 40)" fill="#3A3E46" stroke="#FFC53D" stroke-width="2"></use>
+        <g fill="#2B2E34" stroke="#4E525B"><use href="#r7-cl" transform="matrix(1.126 0.65 -1.126 0.65 400 40)"></use></g>
+        <use href="#r7-cl" transform="translate(0 -12) matrix(1.126 0.65 -1.126 0.65 400 40)" fill="#3A3E46" stroke="#4E525B"></use>
+      </svg>
+      <span style="position: absolute; left: 16px; top: 14px; padding: 6px 10px; border-radius: 8px; background: #0E0F11; font-size: 13px">5 objects · arranged automatically</span>
+    </main>
+
+    <aside aria-label="Quick settings" style="flex: 1 1 340px; max-width: 380px; display: flex; flex-direction: column; gap: 10px">
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Quick settings</span><button onClick="{{reset}}" style="border: 0; background: none; padding: 0; color: #A0A3AA; text-decoration: underline">{{resetLabel}}</button></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+            <button onClick="{{t.pick}}" aria-expanded="{{t.open}}" style="{{t.style}}"><span style="{{t.capStyle}}">{{t.caption}}</span><span style="font-size: 21px; font-weight: 700">{{t.value}}</span></button>
+          </sc-for>
+        </div>
+      </section>
+      <sc-if value="{{hasPopup}}" hint-placeholder-val="{{false}}">
+        <section aria-label="Quick setting details" style="border-radius: 16px; background: #16181B; border: 1.5px solid #FFC53D; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; justify-content: space-between"><span style="font-weight: 700">{{popupTitle}}</span><button onClick="{{closePopup}}" aria-label="Close" style="border: 0; background: none; color: #A0A3AA; padding: 0 4px">✕</button></div>
+          <sc-if value="{{autoNotice}}" hint-placeholder-val="{{false}}"><div style="padding: 10px; border-radius: 10px; background: #1E2024; font-size: 13px; line-height: 1.45">ⓘ Auto generated supports was turned on too: this app cannot paint supports by hand.</div></sc-if>
+          <sc-for list="{{popupRows}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+              <span style="{{r.labelStyle}}">{{r.label}}<span style="display: block; font-size: 12px; color: #A0A3AA">{{r.hint}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px">
+                <sc-if value="{{r.isBool}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.switchStyle}}">{{r.boolText}}</button></sc-if>
+                <sc-if value="{{r.isEnum}}" hint-placeholder-val="{{false}}"><button aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.selectStyle}}">{{r.value}} ▾</button></sc-if>
+                <sc-if value="{{r.isNum}}" hint-placeholder-val="{{true}}"><input aria-label="{{r.label}}" value="{{r.value}}" disabled="{{r.disabled}}" onChange="{{r.edit}}" style="{{r.inputStyle}}"><span style="width: 24px; color: #A0A3AA; font-size: 12px">{{r.unit}}</span></sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+      <section style="margin-top: auto; border-radius: 16px; background: #16181B; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="color: #A0A3AA">{{changedSummary}} · not sliced yet</span>
+        <button style="min-height: 52px; border-radius: 12px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">Slice</button>
+        <button style="min-height: 46px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">Slice &amp; print</button>
+      </section>
+    </aside>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px; align-items: flex-start">
+    <nav aria-label="Settings sections" style="flex: 1 1 220px; max-width: 250px; border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}"><span>{{t.label}}</span><span style="color: #A0A3AA; font-weight: 500">{{t.count}}</span></button></sc-for>
+      <div style="height: 1px; background: #2E3136; margin: 8px 0"></div>
+      <sc-for list="{{pages}}" as="p" hint-placeholder-count="6"><button onClick="{{p.pick}}" aria-current="{{p.on}}" style="{{p.style}}"><span>{{p.label}}</span><span style="color: #FFC53D">{{p.badge}}</span></button></sc-for>
+    </nav>
+
+    <main aria-label="Settings list" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800">{{heading}}</h1>
+        <span style="flex: 1"></span>
+        <input aria-label="Search settings" placeholder="Search settings or keys" value="{{query}}" onChange="{{search}}" style="width: 260px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF">
+        <button onClick="{{toggleOnly}}" aria-pressed="{{only}}" style="{{onlyStyle}}">Only changed</button>
+      </div>
+      <sc-if value="{{isPrinter}}" hint-placeholder-val="{{false}}"><div role="note" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #1E2024; border: 1.5px solid #FFC53D"><span aria-hidden="true" style="color: #FFC53D; font-weight: 800">⚠</span><span><b>Printer settings.</b> A wrong value here can cause trouble on the machine. Changes apply to this slice only.</span></div></sc-if>
+      <sc-if value="{{hasBanner}}" hint-placeholder-val="{{false}}"><div role="note" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #1E2024; border: 1px solid #6A6E76"><span style="flex: 1">ⓘ {{banner}}</span><button onClick="{{bannerAct}}" style="min-height: 36px; padding: 0 14px; border-radius: 9px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">{{bannerButton}}</button></div></sc-if>
+      <sc-if value="{{notDrawn}}" hint-placeholder-val="{{false}}"><div style="padding: 24px; border-radius: 16px; background: #16181B; color: #A0A3AA">This page is not drawn in the mockup. Drawn here: every Simple setting, and the Advanced pages Infill and Support material.</div></sc-if>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <section style="border-radius: 16px; background: #16181B; padding: 6px 0">
+          <h2 style="margin: 0; padding: 10px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #A0A3AA">{{g.title}}</h2>
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+            <div style="{{r.rowStyle}}">
+              <span style="{{r.labelStyle}}">{{r.label}}<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">{{r.hint}}</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">{{r.keyText}}</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+                <sc-if value="{{r.canOff}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.isSet}}" onClick="{{r.toggleSet}}" style="{{r.setStyle}}">{{r.setText}}</button></sc-if>
+                <sc-if value="{{r.isBool}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.switchStyle}}">{{r.boolText}}</button></sc-if>
+                <sc-if value="{{r.isEnum}}" hint-placeholder-val="{{false}}"><button aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.selectStyle}}">{{r.value}} ▾</button></sc-if>
+                <sc-if value="{{r.isNum}}" hint-placeholder-val="{{true}}"><input aria-label="{{r.label}}" value="{{r.value}}" disabled="{{r.disabled}}" onChange="{{r.edit}}" style="{{r.inputStyle}}"><span style="width: 44px; color: #A0A3AA; font-size: 12px">{{r.unit}}</span></sc-if>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA">{{r.presetText}}</span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+    </main>
+
+    <aside aria-label="This slice" style="flex: 1 1 250px; max-width: 280px; display: flex; flex-direction: column; gap: 10px">
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-weight: 700">{{changedSummary}}</span>
+        <sc-for list="{{changes}}" as="c" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; font-size: 13px"><span>{{c.label}}</span><span style="color: #FFC53D">{{c.diff}}</span></span></sc-for>
+        <button onClick="{{reset}}" style="border: 0; background: none; padding: 0; color: #A0A3AA; text-decoration: underline; text-align: left">{{resetLabel}}</button>
+      </section>
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <span style="color: #A0A3AA; font-size: 13px">Changes apply to this slice only. Presets are not modified.</span>
+        <button style="min-height: 48px; border-radius: 12px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">Slice</button>
+        <button style="min-height: 44px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">Slice &amp; print</button>
+      </section>
+    </aside>
+  </div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{isMobile}}" hint-placeholder-val="{{false}}">
+  <sc-if value="{{isQuick}}" hint-placeholder-val="{{true}}">
+    <header style="display: flex; justify-content: space-between; align-items: center; padding: 8px 14px">
+      <span style="font-weight: 800; font-size: 17px">PocketSlicer</span>
+      <button onClick="{{goSettings}}" style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">All settings</button>
+    </header>
+    <section aria-label="Build plate" style="flex: 1; min-height: 0; position: relative; background-color: #1B1D21; background-image: radial-gradient(rgba(237,237,239,0.08) 1px, transparent 1.4px); background-size: 9px 9px; overflow: hidden">
+      <svg viewBox="40 80 230 140" preserveAspectRatio="xMidYMid meet" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%" role="img" aria-label="Plate seen from above: bracket selected, four cable clips">
+        <g fill="#2B2E34" stroke="#4E525B" stroke-width="0.8">
+          <path d="M70 105 h90 a14 14 0 0 1 14 14 v62 a14 14 0 0 1 -14 14 h-90 a14 14 0 0 1 -14 -14 v-62 a14 14 0 0 1 14 -14 z M115 136 a14 14 0 1 0 0.1 0 z" fill-rule="evenodd" stroke="#FFC53D"></path>
+          <rect x="190" y="104" width="62" height="16" rx="8"></rect><rect x="190" y="128" width="62" height="16" rx="8"></rect><rect x="190" y="152" width="62" height="16" rx="8"></rect><rect x="190" y="176" width="62" height="16" rx="8"></rect>
+        </g>
+      </svg>
+      <span style="position: absolute; left: 12px; bottom: 12px; padding: 6px 10px; border-radius: 8px; background: #0E0F11; font-size: 12px">PETG Black · 0.20 mm Standard</span>
+    </section>
+    <section aria-label="Quick settings" style="background: #16181B; border-radius: 24px 24px 0 0; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 700">Quick settings</span><span style="color: #FFC53D">{{changedSummary}}</span></div>
+      <sc-if value="{{noPopup}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6"><button onClick="{{t.pick}}" aria-expanded="{{t.open}}" style="{{t.style}}"><span style="{{t.capStyle}}">{{t.caption}}</span><span style="font-size: 17px; font-weight: 700">{{t.value}}</span></button></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{hasPopup}}" hint-placeholder-val="{{false}}">
+        <div style="border-radius: 14px; border: 1.5px solid #FFC53D; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">{{popupTitle}}</span><button onClick="{{closePopup}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: #26292E; color: #EDEDEF; font-weight: 600">Done</button></div>
+          <sc-if value="{{autoNotice}}" hint-placeholder-val="{{false}}"><div style="padding: 10px; border-radius: 10px; background: #1E2024; font-size: 13px; line-height: 1.4">ⓘ Auto generated supports was turned on too: this app cannot paint supports by hand.</div></sc-if>
+          <sc-for list="{{popupRows}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px">
+              <span style="{{r.labelStyle}}">{{r.label}}<span style="display: block; font-size: 11px; color: #A0A3AA">{{r.hint}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px">
+                <sc-if value="{{r.isBool}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.switchStyle}}">{{r.boolText}}</button></sc-if>
+                <sc-if value="{{r.isEnum}}" hint-placeholder-val="{{false}}"><button aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.selectStyle}}">{{r.value}} ▾</button></sc-if>
+                <sc-if value="{{r.isNum}}" hint-placeholder-val="{{true}}"><input aria-label="{{r.label}}" inputmode="decimal" value="{{r.value}}" disabled="{{r.disabled}}" onChange="{{r.edit}}" style="{{r.inputStyle}}"><span style="width: 24px; color: #A0A3AA; font-size: 12px">{{r.unit}}</span></sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div style="display: flex; gap: 10px">
+        <button style="flex: 1; min-height: 54px; border-radius: 27px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700; font-size: 16px">Slice</button>
+        <button style="flex: 1; min-height: 54px; border-radius: 27px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">Slice &amp; print</button>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}">
+    <header style="padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #2E3136">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <button onClick="{{goQuick}}" aria-label="Back to plate" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF">←</button>
+        <span style="font-size: 18px; font-weight: 800; flex: 1">Settings</span>
+        <div role="group" aria-label="Settings mode" style="display: flex; gap: 2px; background: #16181B; border-radius: 12px; padding: 3px">
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}"><span>{{t.label}}</span></button></sc-for>
+      </div>
+      <input aria-label="Search settings" placeholder="Search settings or keys" value="{{query}}" onChange="{{search}}" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF">
+      <div style="display: flex; gap: 6px; overflow-x: auto">
+        <sc-for list="{{pages}}" as="p" hint-placeholder-count="4"><button onClick="{{p.pick}}" aria-current="{{p.on}}" style="{{p.style}}"><span>{{p.label}}</span></button></sc-for>
+      </div>
+    </header>
+    <main aria-label="Settings list" style="flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px">
+      <sc-if value="{{isPrinter}}" hint-placeholder-val="{{false}}"><div role="note" style="flex: none; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #FFC53D; font-size: 13px">⚠ A wrong value here can cause trouble on the machine.</div></sc-if>
+      <sc-if value="{{hasBanner}}" hint-placeholder-val="{{false}}"><div role="note" style="flex: none; padding: 10px 12px; border-radius: 12px; background: #1E2024; border: 1px solid #6A6E76; font-size: 13px; display: flex; flex-direction: column; gap: 8px"><span>ⓘ {{banner}}</span><button onClick="{{bannerAct}}" style="min-height: 44px; border-radius: 10px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">{{bannerButton}}</button></div></sc-if>
+      <sc-if value="{{notDrawn}}" hint-placeholder-val="{{false}}"><div style="padding: 16px; border-radius: 14px; background: #16181B; color: #A0A3AA; font-size: 13px">This page is not drawn in the mockup.</div></sc-if>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+        <section style="flex: none; border-radius: 14px; background: #16181B; padding: 4px 0">
+          <h2 style="margin: 0; padding: 8px 12px; font-size: 12px; letter-spacing: 0.06em; color: #A0A3AA">{{g.title}}</h2>
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+            <div style="{{r.rowStyle}}">
+              <span style="{{r.labelStyle}}">{{r.label}}<span style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; color: #A0A3AA">{{r.keyText}}</span><span style="display: block; font-size: 11px; font-weight: 500; color: #A0A3AA">{{r.hint}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px; justify-content: flex-end">
+                <sc-if value="{{r.canOff}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.isSet}}" onClick="{{r.toggleSet}}" style="{{r.setStyle}}">{{r.setText}}</button></sc-if>
+                <sc-if value="{{r.isBool}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.checked}}" aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.switchStyle}}">{{r.boolText}}</button></sc-if>
+                <sc-if value="{{r.isEnum}}" hint-placeholder-val="{{false}}"><button aria-label="{{r.label}}" disabled="{{r.disabled}}" onClick="{{r.act}}" style="{{r.selectStyle}}">{{r.value}} ▾</button></sc-if>
+                <sc-if value="{{r.isNum}}" hint-placeholder-val="{{true}}"><input aria-label="{{r.label}}" inputmode="decimal" value="{{r.value}}" disabled="{{r.disabled}}" onChange="{{r.edit}}" style="{{r.inputStyle}}"><span style="width: 30px; color: #A0A3AA; font-size: 11px">{{r.unit}}</span></sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+    </main>
+    <footer style="padding: 10px 14px 14px; border-top: 1px solid #2E3136; display: flex; gap: 10px; align-items: center">
+      <button onClick="{{toggleOnly}}" aria-pressed="{{only}}" style="{{onlyStyle}}">{{changedSummary}}</button>
+      <button style="flex: 1; min-height: 52px; border-radius: 26px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">Slice</button>
+    </footer>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{hasError}}" hint-placeholder-val="{{false}}">
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 20px; background: #16181B; border: 1.5px solid #FF5C6C; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -12px 40px rgba(0,0,0,0.6)">
+    <div role="alert" style="display: flex; gap: 12px">
+      <span aria-hidden="true" style="color: #FF5C6C; font-size: 22px; font-weight: 800">⚠</span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px">Slicing failed</b><span style="font-size: 14px">First layer height can't be greater than nozzle diameter</span><span style="font-size: 13px; color: #A0A3AA">First layer height is 0.60 mm, the nozzle is 0.40 mm.</span></span>
+    </div>
+    <button onClick="{{fixError}}" style="min-height: 52px; border-radius: 26px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">Edit first layer height</button>
+    <button onClick="{{dismissError}}" style="min-height: 48px; border-radius: 24px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">Close</button>
+  </div>
+</sc-if>
+
+<sc-if value="{{hasDialog}}" hint-placeholder-val="{{false}}">
+  <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(8,9,11,0.72); display: flex; justify-content: center; align-items: {{dialogAlign}}; padding: {{dialogPad}}">
+    <div role="dialog" aria-label="{{dialogTitle}}" style="width: 100%; max-width: 460px; box-sizing: border-box; border-radius: 20px; background: #1E2024; border: 1px solid #6A6E76; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 18px; font-weight: 800">{{dialogTitle}}</span>
+      <span style="line-height: 1.5">{{dialogText}}</span>
+      <sc-for list="{{dialogList}}" as="d" hint-placeholder-count="2"><span style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: #16181B; font-size: 13px"><span>{{d.label}}</span><span style="color: #FFC53D">{{d.to}}</span></span></sc-for>
+      <button onClick="{{dialogYes}}" style="min-height: 48px; border-radius: 12px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">{{yesText}}</button>
+      <button onClick="{{dialogNo}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">{{noText}}</button>
+    </div>
+  </div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":null},"screen":{"editor":null},"mode":{"editor":null},"tab":{"editor":null},"page":{"editor":null},"open":{"editor":null},"scenario":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { over: {}, ui: {} };
+  }
+
+  defs() {
+    const top = ['rectilinear', 'monotonic', 'monotoniclines', 'alignedrectilinear', 'concentric', 'hilbertcurve', 'archimedeanchords', 'octagramspiral'];
+    const fill = ['rectilinear', 'alignedrectilinear', 'grid', 'triangles', 'stars', 'cubic', 'line', 'concentric', 'honeycomb', '3dhoneycomb', 'gyroid', 'hilbertcurve', 'archimedeanchords', 'octagramspiral', 'adaptivecubic', 'supportcubic', 'lightning', 'zigzag'];
+    const n = (k, l, u, p) => ({ k: k, l: l, u: u || '', p: p, t: 'num' });
+    const b = (k, l, p) => ({ k: k, l: l, p: p, t: 'bool', u: '' });
+    const e = (k, l, o, p) => ({ k: k, l: l, o: o, p: p, t: 'enum', u: '' });
+    return { top: top, list: [
+      n('layer_height', 'Layer height', 'mm', '0.20'), n('first_layer_height', 'First layer height', 'mm', '0.20'),
+      n('perimeters', 'Perimeters', '', '3'), b('spiral_vase', 'Spiral vase', false),
+      n('top_solid_layers', 'Solid layers: Top', '', '5'), n('bottom_solid_layers', 'Solid layers: Bottom', '', '4'),
+      n('top_solid_min_thickness', 'Minimum shell thickness: Top', 'mm', '0.7'), n('bottom_solid_min_thickness', 'Minimum shell thickness: Bottom', 'mm', '0.5'),
+      e('seam_position', 'Seam position', ['random', 'nearest', 'aligned', 'rear'], 'aligned'),
+      e('fuzzy_skin', 'Fuzzy Skin', ['none', 'external', 'all'], 'none'),
+      n('fill_density', 'Fill density', '%', '15'), e('fill_pattern', 'Fill pattern', fill, 'gyroid'),
+      n('infill_anchor', 'Length of the infill anchor', 'mm or %', '600%'), n('infill_anchor_max', 'Maximum length of the infill anchor', 'mm or %', '50'),
+      e('top_fill_pattern', 'Top fill pattern', top, 'monotonic'), e('bottom_fill_pattern', 'Bottom fill pattern', top, 'monotonic'),
+      b('ironing', 'Enable ironing', false), e('ironing_type', 'Ironing Type', ['top', 'topmost', 'solid'], 'top'), n('ironing_flowrate', 'Flow rate', '%', '15'), n('ironing_spacing', 'Spacing between ironing passes', 'mm', '0.1'),
+      b('automatic_infill_combination', 'Automatic infill combination', false), n('automatic_infill_combination_max_layer_height', 'Automatic infill combination - Max layer height', '', '100%'), n('infill_every_layers', 'Combine infill every', 'layers', '1'),
+      n('solid_infill_every_layers', 'Solid infill every', 'layers', '0'), n('fill_angle', 'Fill angle', '°', '45'), n('solid_infill_below_area', 'Solid infill threshold area', 'mm²', '70'), n('bridge_angle', 'Bridging angle', '°', '0'), b('only_retract_when_crossing_perimeters', 'Only retract when crossing perimeters', false), b('infill_first', 'Infill before perimeters', false),
+      n('skirts', 'Loops (minimum)', '', '1'), n('skirt_distance', 'Distance from brim/object', 'mm', '2'),
+      e('brim_type', 'Brim type', ['no_brim', 'outer_only', 'inner_only', 'outer_and_inner'], 'no_brim'), n('brim_width', 'Brim width', 'mm', '0'),
+      b('support_material', 'Generate support material', false), b('support_material_auto', 'Auto generated supports', true), n('support_material_threshold', 'Overhang threshold', '°', '55'), n('support_material_enforce_layers', 'Enforce support for the first', 'layers', '0'), n('raft_first_layer_density', 'First layer density', '%', '90'), n('raft_first_layer_expansion', 'First layer expansion', 'mm', '3'),
+      n('raft_layers', 'Raft layers', 'layers', '0'), n('raft_contact_distance', 'Raft contact Z distance', 'mm', '0.1'), n('raft_expansion', 'Raft expansion', 'mm', '1.5'),
+      e('support_material_style', 'Style', ['grid', 'snug', 'organic'], 'grid'), n('support_material_contact_distance', 'Top contact Z distance', 'mm', '0.2'), n('support_material_bottom_contact_distance', 'Bottom contact Z distance', 'mm', '0'), e('support_material_pattern', 'Pattern', ['rectilinear', 'rectilinear-grid', 'honeycomb'], 'rectilinear'), b('support_material_with_sheath', 'With sheath around the support', false), n('support_material_spacing', 'Pattern spacing', 'mm', '2'), n('support_material_angle', 'Pattern angle', '°', '0'), n('support_material_closing_radius', 'Closing radius', 'mm', '2'), n('support_material_interface_layers', 'Top interface layers', 'layers', '3'), n('support_material_bottom_interface_layers', 'Bottom interface layers', 'layers', '-1'), e('support_material_interface_pattern', 'Interface pattern', ['auto', 'rectilinear', 'concentric'], 'auto'), n('support_material_interface_spacing', 'Interface pattern spacing', 'mm', '0.2'), b('support_material_interface_contact_loops', 'Interface loops', false), b('support_material_buildplate_only', 'Support on build plate only', false), n('support_material_xy_spacing', 'XY separation between an object and its support', 'mm or %', '50%'), b('dont_support_bridges', "Don't support bridges", true), b('support_material_synchronize_layers', 'Synchronize with object layers', false),
+      n('support_tree_angle', 'Maximum Branch Angle', '°', '40'), n('support_tree_angle_slow', 'Preferred Branch Angle', '°', '25'), n('support_tree_branch_diameter', 'Branch Diameter', 'mm', '2'), n('support_tree_branch_diameter_angle', 'Branch Diameter Angle', '°', '5'), n('support_tree_branch_diameter_double_wall', 'Branch Diameter with double walls', 'mm', '3'), n('support_tree_tip_diameter', 'Tip Diameter', 'mm', '0.8'), n('support_tree_branch_distance', 'Branch Distance', '', '1'), n('support_tree_top_rate', 'Branch Density', '%', '15'),
+      b('overhangs', 'Detect bridging perimeters', true),
+      n('filament_colour', 'Color', '', '#1A1A1A'), n('filament_diameter', 'Diameter', 'mm', '1.75'), n('filament_density', 'Density', 'g/cm³', '1.27'), n('filament_cost', 'Cost', 'money/kg', '25'), n('filament_spool_weight', 'Spool weight', 'g', '0'),
+      n('idle_temperature', 'Idle temperature', '°C', '170'), n('first_layer_temperature', 'Nozzle: First layer', '°C', '235'), n('temperature', 'Nozzle: Other layers', '°C', '240'), n('first_layer_bed_temperature', 'Bed: First layer', '°C', '80'), n('bed_temperature', 'Bed: Other layers', '°C', '80'),
+      b('fan_always_on', 'Keep fan always on', true), b('cooling', 'Enable auto cooling', true), e('cooling_slowdown_logic', 'Cooling slowdown logic', ['uniform_cooling', 'consistent_surface'], 'uniform_cooling'), n('cooling_perimeter_transition_distance', 'Perimeter transition distance', 'mm', '10'),
+      n('filament_retract_lift', 'Lift height', 'mm', '0.2'), n('filament_retract_length', 'Retraction length', 'mm', '0.8'),
+      n('nozzle_diameter', 'Nozzle diameter', 'mm', '0.4'), n('extruder_colour', 'Extruder Color', '', '#FFC53D'), n('retract_lift', 'Lift height', 'mm', '0.2'), n('retract_length', 'Retraction length', 'mm', '0.8')
+    ] };
+  }
+
+  layoutFor(tab, mode) {
+    const G = (title, keys) => ({ title: title, keys: keys.split(' ') });
+    if (mode === 'simple') {
+      return {
+        print: [G('Layer height', 'layer_height first_layer_height'), G('Vertical shells', 'perimeters spiral_vase'), G('Horizontal shells', 'top_solid_layers bottom_solid_layers top_solid_min_thickness bottom_solid_min_thickness'), G('Seam', 'seam_position'), G('Fuzzy skin', 'fuzzy_skin'), G('Infill', 'fill_density fill_pattern top_fill_pattern bottom_fill_pattern'), G('Skirt and brim', 'skirt_distance brim_type brim_width'), G('Support material', 'support_material support_material_auto support_material_buildplate_only'), G('Also a quick setting', 'support_material_style')],
+        filament: [G('Filament', 'filament_colour filament_diameter filament_density filament_cost filament_spool_weight'), G('Temperature', 'idle_temperature first_layer_temperature temperature first_layer_bed_temperature bed_temperature'), G('Cooling', 'fan_always_on cooling cooling_slowdown_logic cooling_perimeter_transition_distance'), G('Filament overrides (off = not set by the filament)', 'filament_retract_lift filament_retract_length')],
+        printer: [G('Extruder 1 · Size and preview', 'nozzle_diameter extruder_colour'), G('Extruder 1 · Travel lift and retraction', 'retract_lift retract_length')]
+      }[tab];
+    }
+    return {
+      'Infill': [G('Infill', 'fill_density fill_pattern infill_anchor infill_anchor_max top_fill_pattern bottom_fill_pattern'), G('Ironing', 'ironing ironing_type ironing_flowrate ironing_spacing'), G('Reducing printing time', 'automatic_infill_combination automatic_infill_combination_max_layer_height infill_every_layers'), G('Advanced', 'solid_infill_every_layers fill_angle solid_infill_below_area bridge_angle only_retract_when_crossing_perimeters infill_first')],
+      'Support material': [G('Support material', 'support_material support_material_auto support_material_threshold support_material_enforce_layers raft_first_layer_density raft_first_layer_expansion'), G('Raft', 'raft_layers raft_contact_distance raft_expansion'), G('Options for support material and raft', 'support_material_style support_material_contact_distance support_material_bottom_contact_distance support_material_pattern support_material_with_sheath support_material_spacing support_material_angle support_material_closing_radius support_material_interface_layers support_material_bottom_interface_layers support_material_interface_pattern support_material_interface_spacing support_material_interface_contact_loops support_material_buildplate_only support_material_xy_spacing dont_support_bridges support_material_synchronize_layers'), G('Organic supports', 'support_tree_angle support_tree_angle_slow support_tree_branch_diameter support_tree_branch_diameter_angle support_tree_branch_diameter_double_wall support_tree_tip_diameter support_tree_branch_distance support_tree_top_rate')]
+    };
+  }
+
+  reason(k, v) {
+    const num = (x) => parseFloat(v[x]) || 0;
+    const sr = v.support_material || num('raft_layers') > 0;
+    const fd = num('fill_density') > 0;
+    const solid = num('top_solid_layers') > 0 || num('bottom_solid_layers') > 0;
+    const need = (ok, why) => (ok ? '' : why);
+    const SR = 'Needs supports or a raft';
+    if (['fill_pattern', 'solid_infill_every_layers', 'solid_infill_below_area', 'infill_anchor_max', 'automatic_infill_combination'].indexOf(k) >= 0) return need(fd, 'Needs Fill density above 0 %');
+    if (k === 'infill_anchor') return need(fd && num('infill_anchor_max') > 0, 'Needs infill and a maximum anchor length above 0');
+    if (k === 'infill_every_layers') return need(fd && !v.automatic_infill_combination, 'Needs infill, with Automatic infill combination off');
+    if (k === 'automatic_infill_combination_max_layer_height') return need(fd && v.automatic_infill_combination, 'Needs Automatic infill combination on');
+    if (['top_fill_pattern', 'bottom_fill_pattern', 'infill_first'].indexOf(k) >= 0) return need(solid, 'Needs top or bottom solid layers');
+    if (['fill_angle', 'bridge_angle'].indexOf(k) >= 0) return need(fd || solid, 'Needs infill or solid layers');
+    if (['ironing_type', 'ironing_flowrate', 'ironing_spacing'].indexOf(k) >= 0) return need(v.ironing, 'Needs Enable ironing on');
+    if (k === 'seam_position') return need(num('perimeters') > 0, 'Needs at least 1 perimeter');
+    if (k === 'top_solid_min_thickness') return need(!v.spiral_vase && num('top_solid_layers') > 0, 'Needs Spiral vase off and top layers');
+    if (k === 'bottom_solid_min_thickness') return need(!v.spiral_vase && num('bottom_solid_layers') > 0, 'Needs Spiral vase off and bottom layers');
+    if (k === 'skirt_distance') return need(num('skirts') > 0, 'Needs at least 1 skirt loop');
+    if (k === 'brim_width') return need(v.brim_type !== 'no_brim', 'Needs a brim type other than no_brim');
+    if (k === 'support_material_threshold') return need(sr && v.support_material_auto, 'Needs supports or a raft, with auto supports on');
+    if (k === 'support_material_bottom_contact_distance') return need(sr && num('support_material_contact_distance') !== 0, SR + ', and a top contact distance');
+    if (k === 'support_material_closing_radius') return need(sr && v.support_material_style === 'snug', SR + ', with Style snug');
+    if (k === 'support_material_synchronize_layers') return need(sr && num('support_material_contact_distance') === 0, SR + ', with top contact distance 0');
+    if (['support_material_interface_spacing', 'support_material_interface_contact_loops', 'support_material_bottom_interface_layers'].indexOf(k) >= 0) return need(sr && num('support_material_interface_layers') > 0, SR + ', and interface layers above 0');
+    if (k.indexOf('support_tree_') === 0) return need(v.support_material_style === 'organic' && (v.support_material || num('support_material_enforce_layers') > 0), 'Needs Style organic and supports on');
+    if (k === 'raft_contact_distance') return need(num('raft_layers') > 0 && num('support_material_contact_distance') !== 0, 'Needs raft layers above 0');
+    if (k === 'raft_expansion') return need(num('raft_layers') > 0, 'Needs raft layers above 0');
+    if (['support_material_style', 'support_material_pattern', 'support_material_with_sheath', 'support_material_spacing', 'support_material_angle', 'support_material_interface_pattern', 'support_material_interface_layers', 'dont_support_bridges', 'support_material_contact_distance', 'support_material_xy_spacing'].indexOf(k) >= 0) return need(sr, SR);
+    if (k === 'cooling_slowdown_logic') return need(v.cooling, 'Needs Enable auto cooling on');
+    if (k === 'cooling_perimeter_transition_distance') return need(v.cooling && v.cooling_slowdown_logic === 'consistent_surface', 'Needs auto cooling with consistent_surface');
+    return '';
+  }
+
+  scenario(name) {
+    const base = { fill_density: '18', brim_type: 'outer_only', brim_width: '4' };
+    if (name === 'supports') return { preset: { support_material_auto: false }, over: Object.assign({}, base, { support_material: true, support_material_auto: true }), notice: true };
+    if (name === 'overhangs') return { preset: { overhangs: false }, over: Object.assign({}, base, { support_material: true }), dialog: { type: 'overhangs' } };
+    if (name === 'spiral') return { preset: {}, over: Object.assign({}, base, { spiral_vase: true }), dialog: { type: 'spiral' } };
+    if (name === 'consistent') return { preset: {}, over: base };
+    if (name === 'error') return { preset: {}, over: Object.assign({}, base, { first_layer_height: '0.60' }), error: true };
+    return { preset: {}, over: base };
+  }
+
+  renderVals() {
+    const d = this.defs();
+    const sc = this.scenario(this.props.scenario);
+    const st = this.state;
+    const ui = st.ui;
+    const pick = (key, dflt) => (ui[key] !== undefined ? ui[key] : (this.props[key] !== undefined ? this.props[key] : dflt));
+    const layout = this.props.layout === 'mobile' ? 'mobile' : 'desktop';
+    const mob = layout === 'mobile';
+    const screen = pick('screen', 'quick');
+    const mode = pick('mode', 'simple');
+    const tab = pick('tab', 'print');
+    const open = pick('open', '');
+    const preset = {};
+    const byKey = {};
+    d.list.forEach((x) => { byKey[x.k] = x; preset[x.k] = x.p; });
+    Object.assign(preset, sc.preset);
+    const v = Object.assign({}, preset, ui.cleared ? {} : sc.over, st.over);
+    const dialog = ui.dialog !== undefined ? ui.dialog : sc.dialog;
+    const errorOpen = !!sc.error && !ui.errorClosed;
+
+    const set = (obj, extraUi) => this.setState((s) => ({ over: Object.assign({}, s.over, obj), ui: Object.assign({}, s.ui, extraUi || {}) }));
+    const go = (obj) => this.setState((s) => ({ ui: Object.assign({}, s.ui, obj) }));
+    const change = (key, val) => {
+      if (key === 'support_material' && val === true) {
+        const extra = { support_material: true };
+        const u = {};
+        if (!v.support_material_auto) { extra.support_material_auto = true; u.notice = true; }
+        if (!v.overhangs) u.dialog = { type: 'overhangs' };
+        return set(extra, u);
+      }
+      if (key === 'spiral_vase' && val === true) return set({ spiral_vase: true }, { dialog: { type: 'spiral' } });
+      if (key === 'fill_density' && parseFloat(val) === 100 && d.top.indexOf(v.fill_pattern) < 0) return set({ fill_density: val }, { dialog: { type: 'full' } });
+      const o = {}; o[key] = val; return set(o);
+    };
+
+    const btnSel = (on) => 'min-height: ' + (mob ? 44 : 36) + 'px; padding: 0 12px; border: 0; border-radius: 10px; font-weight: ' + (on ? 700 : 600) + '; font-size: ' + (mob ? 13 : 14) + 'px; background: ' + (on ? '#FFC53D' : 'transparent') + '; color: ' + (on ? '#0E0F11' : '#A0A3AA');
+
+    const row = (key) => {
+      const x = byKey[key];
+      const val = v[key];
+      const why = this.reason(key, v);
+      const changed = val !== preset[key];
+      const canOff = key.indexOf('filament_retract_') === 0 || key === 'idle_temperature';
+      const isSet = !canOff || (ui['set_' + key] !== undefined ? ui['set_' + key] : key !== 'idle_temperature');
+      const dis = !!why || !isSet;
+      const edge = changed ? '#FFC53D' : '#6A6E76';
+      const ctl = 'min-height: ' + (mob ? 44 : 36) + 'px; box-sizing: border-box; border-radius: 9px; border: ' + (changed ? '1.5px' : '1px') + ' solid ' + (dis ? '#3A3D45' : edge) + '; background: ' + (dis ? 'transparent' : '#1E2024') + '; color: ' + (dis ? '#8A8D94' : '#EDEDEF') + '; padding: 0 10px; ';
+      return {
+        label: x.l,
+        keyText: mode === 'advanced' && screen === 'settings' ? key : '',
+        hint: why || (!isSet ? 'Not set by the filament' : (changed ? 'Changed' : '')),
+        unit: x.u,
+        value: val,
+        isNum: x.t === 'num', isBool: x.t === 'bool', isEnum: x.t === 'enum',
+        checked: !!val,
+        boolText: val ? 'On' : 'Off',
+        disabled: dis,
+        canOff: canOff,
+        isSet: isSet,
+        setText: isSet ? 'Set' : 'Not set',
+        setStyle: 'min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid #6A6E76; background: ' + (isSet ? '#26292E' : 'transparent') + '; color: #EDEDEF; font-size: 12px',
+        toggleSet: () => { const o = {}; o['set_' + key] = !isSet; go(o); },
+        presetText: changed ? 'preset: ' + (preset[key] === true ? 'On' : preset[key] === false ? 'Off' : preset[key]) : '',
+        labelStyle: 'min-width: 0; font-weight: ' + (changed ? 700 : 500) + '; color: ' + (dis ? '#8A8D94' : (changed ? '#FFC53D' : '#EDEDEF')),
+        rowStyle: mob
+          ? 'display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #2E3136; font-size: 14px'
+          : 'display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, ' + (mode === 'advanced' ? '1.1fr' : '0px') + ') 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136',
+        switchStyle: 'min-height: ' + (mob ? 44 : 36) + 'px; min-width: 64px; border-radius: 22px; font-weight: 700; border: ' + (val && !dis ? '0' : '1px solid ' + (dis ? '#3A3D45' : edge)) + '; background: ' + (val && !dis ? '#FFC53D' : 'transparent') + '; color: ' + (dis ? '#8A8D94' : (val ? '#0E0F11' : '#EDEDEF')),
+        selectStyle: ctl + (mob ? 'max-width: 170px' : 'min-width: 170px'),
+        inputStyle: ctl + 'width: ' + (mob ? 76 : 110) + 'px; text-align: right',
+        act: () => { if (x.t === 'bool') change(key, !val); else change(key, x.o[(x.o.indexOf(val) + 1) % x.o.length]); },
+        edit: (ev) => change(key, ev.target.value)
+      };
+    };
+
+    const changedKeys = d.list.map((x) => x.k).filter((k) => v[k] !== preset[k]);
+    const fmt = (x) => (x === true ? 'On' : x === false ? 'Off' : x);
+    const changes = changedKeys.map((k) => ({ label: byKey[k].l, diff: fmt(preset[k]) + ' → ' + fmt(v[k]) }));
+
+    const ch = (keys) => keys.some((k) => v[k] !== preset[k]);
+    const brimNames = { no_brim: 'None', outer_only: 'Outer', inner_only: 'Inner', outer_and_inner: 'Both' };
+    const quick = [
+      { id: 'layer', title: 'Layer height', value: v.layer_height + ' mm', keys: ['layer_height', 'first_layer_height'] },
+      { id: 'infill', title: 'Infill', value: v.fill_density + '%', keys: ['fill_density', 'fill_pattern'] },
+      { id: 'walls', title: 'Walls', value: v.perimeters, keys: ['perimeters', 'top_solid_layers', 'bottom_solid_layers'] },
+      { id: 'supports', title: 'Supports', value: v.support_material ? 'On' : 'Off', keys: ['support_material', 'support_material_buildplate_only', 'support_material_style'] },
+      { id: 'brim', title: 'Brim', value: v.brim_type === 'no_brim' ? 'None' : brimNames[v.brim_type] + ' ' + v.brim_width, keys: ['brim_type', 'brim_width'] },
+      { id: 'temps', title: mob ? 'Temps' : 'Temperatures', value: v.temperature + '/' + v.bed_temperature, keys: ['first_layer_temperature', 'temperature', 'first_layer_bed_temperature', 'bed_temperature'] }
+    ];
+    const tiles = quick.map((q) => {
+      const on = open === q.id;
+      const mod = ch(q.keys);
+      return {
+        caption: q.title + (mod ? ' •' : ''),
+        value: q.value,
+        open: on,
+        pick: () => go({ open: on ? '' : q.id }),
+        style: 'min-height: ' + (mob ? 62 : 74) + 'px; text-align: left; padding: 8px 10px; border-radius: 12px; border: 1.5px solid ' + (on || mod ? '#FFC53D' : '#1E2024') + '; background: ' + (on ? '#FFC53D' : '#1E2024') + '; color: ' + (on ? '#0E0F11' : '#EDEDEF'),
+        capStyle: 'display: block; font-size: ' + (mob ? 11 : 12) + 'px; font-weight: ' + (mod ? 700 : 500) + '; color: ' + (on ? '#0E0F11' : (mod ? '#FFC53D' : '#A0A3AA'))
+      };
+    });
+    const cur = quick.filter((q) => q.id === open)[0];
+
+    const lay = this.layoutFor(tab, mode);
+    const advPages = {
+      print: ['Layers and perimeters', 'Infill', 'Skirt and brim', 'Support material', 'Speed', 'Multiple Extruders', 'Advanced', 'Output options', 'Notes', 'Dependencies'],
+      filament: ['Filament', 'Cooling', 'Advanced', 'Filament Overrides', 'Custom G-code', 'Notes', 'Dependencies'],
+      printer: ['General', 'Custom G-code', 'Extruder 1', 'Notes']
+    };
+    const page = mode === 'advanced' ? pick('page', advPages[tab][0]) : '';
+    let src = mode === 'simple' ? lay : (tab === 'print' && lay[page] ? lay[page] : []);
+    const q = (ui.query || '').toLowerCase();
+    const only = !!ui.only;
+    const groups = src.map((g) => ({
+      title: g.title,
+      rows: g.keys.filter((k) => (!q || (byKey[k].l + ' ' + k).toLowerCase().indexOf(q) >= 0) && (!only || v[k] !== preset[k])).map(row)
+    })).filter((g) => g.rows.length);
+
+    const pages = (mode === 'advanced' ? advPages[tab] : lay.map((g) => g.title)).map((p) => {
+      const on = p === page;
+      let badge = '';
+      if (mode === 'advanced' && tab === 'print') {
+        const l = this.layoutFor('print', 'advanced')[p];
+        if (l) { const c = l.reduce((a, g) => a + g.keys.filter((k) => v[k] !== preset[k]).length, 0); badge = c ? c + ' changed' : ''; }
+      }
+      return {
+        label: p, on: on, badge: badge,
+        pick: () => { if (mode === 'advanced') go({ page: p }); },
+        style: mob
+          ? 'flex: none; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid ' + (on ? '#FFC53D' : '#3A3D45') + '; background: transparent; color: ' + (on ? '#FFC53D' : '#EDEDEF') + '; font-size: 13px; white-space: nowrap'
+          : 'min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: ' + (on ? '#1E2024' : 'transparent') + '; color: #EDEDEF; font-weight: ' + (on ? 700 : 500) + (on ? '; box-shadow: inset 3px 0 0 #FFC53D' : '')
+      };
+    });
+
+    const counts = { simple: { print: '20 + 1', filament: '16', printer: '4' }, advanced: { print: '', filament: '', printer: '' } };
+    const tabNames = { print: 'Print', filament: 'Filament', printer: 'Printer' };
+    const tabs = ['print', 'filament', 'printer'].map((t) => {
+      const on = t === tab;
+      return {
+        label: tabNames[t] + (t === 'printer' ? ' ⚠' : ''), on: on, count: counts[mode][t],
+        pick: () => this.setState((s) => { const u = Object.assign({}, s.ui, { tab: t }); u.page = advPages[t][0]; return { ui: u }; }),
+        style: 'min-height: 44px; display: flex; justify-content: ' + (mob ? 'center' : 'space-between') + '; align-items: center; padding: 0 12px; border-radius: 10px; font-weight: 700; border: 1px solid ' + (on ? '#FFC53D' : 'transparent') + '; background: ' + (on ? '#1E2024' : 'transparent') + '; color: ' + (on ? '#FFC53D' : '#EDEDEF') + (t === 'printer' && !mob ? '; margin-top: 8px' : '')
+      };
+    });
+
+    const supportsOff = screen === 'settings' && !v.support_material && !(parseFloat(v.raft_layers) > 0) && mode === 'advanced' && tab === 'print' && page === 'Support material';
+    const modes = [['simple', 'Simple'], ['advanced', 'Advanced']].map((m) => ({ label: m[1], on: mode === m[0], style: btnSel(mode === m[0]), pick: () => go({ mode: m[0], page: advPages[tab][0] }) }));
+
+    let dlg = { title: '', text: '', list: [], yes: 'Yes', no: 'No', onYes: () => {}, onNo: () => {} };
+    if (dialog && dialog.type === 'overhangs') {
+      dlg = { title: 'Turn on Detect bridging perimeters?', text: 'Supports work better with Detect bridging perimeters on. It is off in this print preset.', list: [{ label: 'Detect bridging perimeters', to: 'Off → On' }], yes: 'Yes, turn it on', no: 'No, keep it off',
+        onYes: () => set({ support_material: true, overhangs: true }, { dialog: null }), onNo: () => set({ support_material: true }, { dialog: null }) };
+    } else if (dialog && dialog.type === 'spiral') {
+      dlg = { title: 'Spiral vase needs other settings', text: 'Spiral vase only works with these values. Apply them to this slice?', list: [{ label: 'Perimeters', to: '1' }, { label: 'Solid layers: Top', to: '0' }, { label: 'Fill density', to: '0 %' }, { label: 'Generate support material', to: 'Off' }, { label: 'Enforce support for the first', to: '0 layers' }, { label: 'Detect thin walls', to: 'Off' }], yes: 'Yes, apply them', no: 'No, turn Spiral vase off',
+        onYes: () => set({ spiral_vase: true, perimeters: '1', top_solid_layers: '0', fill_density: '0', support_material: false, support_material_enforce_layers: '0' }, { dialog: null }), onNo: () => set({ spiral_vase: false }, { dialog: null }) };
+    } else if (dialog && dialog.type === 'full') {
+      dlg = { title: 'Fill pattern not allowed at 100 %', text: 'At 100 % fill density this pattern cannot be used.', list: [{ label: 'Fill pattern', to: v.fill_pattern + ' → rectilinear' }], yes: 'Yes, use rectilinear', no: 'No, restore the density',
+        onYes: () => set({ fill_pattern: 'rectilinear' }, { dialog: null }), onNo: () => set({ fill_density: preset.fill_density }, { dialog: null }) };
+    }
+
+    return {
+      rootStyle: 'position: relative; box-sizing: border-box; background: #0E0F11; color: #EDEDEF; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; ' + (mob ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px; height: 100%'),
+      isDesktop: !mob, isMobile: mob,
+      isQuick: screen !== 'settings', isSettings: screen === 'settings',
+      goSettings: () => go({ screen: 'settings', open: '' }), goQuick: () => go({ screen: 'quick' }),
+      modes: modes, tabs: tabs, pages: pages, groups: groups,
+      heading: tabNames[tab] + ' · ' + (mode === 'simple' ? 'Simple settings' : page),
+      isPrinter: screen === 'settings' && tab === 'printer',
+      notDrawn: mode === 'advanced' && !src.length,
+      hasBanner: supportsOff,
+      banner: 'Supports are off and there is no raft: the settings that depend on them are greyed out, not hidden.',
+      bannerButton: 'Turn supports on', bannerAct: () => change('support_material', true),
+      query: ui.query || '', search: (ev) => go({ query: ev.target.value }),
+      only: only, toggleOnly: () => go({ only: !only }),
+      onlyStyle: 'min-height: ' + (mob ? 52 : 40) + 'px; padding: 0 14px; border-radius: ' + (mob ? 26 : 10) + 'px; font-weight: 600; border: 1.5px solid ' + (only ? '#FFC53D' : '#6A6E76') + '; background: transparent; color: ' + (only ? '#FFC53D' : '#EDEDEF'),
+      tiles: tiles, hasPopup: !!cur, noPopup: !cur,
+      popupTitle: cur ? cur.title : '',
+      popupRows: cur ? cur.keys.map(row) : [],
+      closePopup: () => go({ open: '' }),
+      autoNotice: !!cur && cur.id === 'supports' && v.support_material && (ui.notice || sc.notice),
+      changes: changes,
+      changedSummary: changedKeys.length + ' changed',
+      resetLabel: 'Reset to presets',
+      reset: () => this.setState((s) => ({ over: {}, ui: Object.assign({}, s.ui, { cleared: true, notice: false, dialog: null }) })),
+      hasError: errorOpen,
+      fixError: () => go({ errorClosed: true, open: 'layer' }),
+      dismissError: () => go({ errorClosed: true }),
+      hasDialog: !!dialog,
+      dialogAlign: mob ? 'flex-end' : 'flex-start', dialogPad: mob ? '12px' : '180px 24px',
+      dialogTitle: dlg.title, dialogText: dlg.text, dialogList: dlg.list, yesText: dlg.yes, noText: dlg.no, dialogYes: dlg.onYes, dialogNo: dlg.onNo
+    };
+  }
+}
+</script>
+</body>
+</html>

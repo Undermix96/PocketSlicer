@@ -490,3 +490,70 @@ enforced by hand, and the app has no tool to paint them.
 Alternatives rejected:
 
 - Keep the preset value: the switch could turn supports on and produce none.
+
+## D37 — Visual design: dark graphite with one amber accent (2026-12-01)
+
+Decision: The UI is dark graphite with a single accent, amber `#FFC53D`. Tokens and rules are in
+[`docs/design/ui-guidelines.md`](docs/design/ui-guidelines.md); the screens in `docs/design/mockups/`
+are the visual reference. Colours are design tokens. A plum theme with magenta accent is kept in the
+mockups as a possible later alternative; only the amber theme is built now.
+
+Why: Owner's choice after seven rounds of mockups.
+
+Alternatives rejected:
+
+- Two accents, or a separate colour for changed values: the owner wants one accent.
+- Lime, teal, azure, violet, magenta and orange on graphite: amber was preferred.
+- Pure black backgrounds: the owner dislikes them.
+- Building both themes now: not wanted yet.
+
+## D38 — Quick settings are the main interface; modes belong to the settings screen (2026-12-01)
+
+Decision: The main screen is called Quick settings and shows the six items of D35; it has no
+Simple/Advanced toggle. One settings screen has that toggle (D34). Desktop keeps the layout of a
+traditional slicer; mobile uses the plate with a bottom sheet. Amends D35: the quick settings are not
+"shown in both modes", and there is no separate screen for Simple only.
+
+Why: Owner's choice: the quick settings are the interface used most, not a mode.
+
+Alternatives rejected:
+
+- A Simple/Advanced toggle on the main screen: the earlier mockups, replaced.
+
+## D39 — Settings is a full page; the Printer tab warns (2026-12-01)
+
+Decision: Settings opens as a full page on desktop and mobile. Print, Filament and Printer are tabs;
+the Printer tab is set apart and always shows a warning that a wrong value can cause trouble on the
+machine.
+
+Why: Owner's choice: room for 336 entries, and no extra step to edit printer values.
+
+Alternatives rejected:
+
+- A side panel over the plate: too narrow.
+- A read-only Printer tab to unlock, or a separate entry point: more steps for little protection.
+
+## D40 — Mobile sheet tabs and readable choice lists (2026-12-01)
+
+Decision: The mobile main sheet has the tabs Presets, Quick settings and Objects. Choice settings are
+drop-down lists with readable English and Italian labels, never raw keys.
+
+Why: Owner's choice. The round 7 mockups lack the presets and objects on mobile and show raw keys.
+
+Alternatives rejected:
+
+- Buttons on the plate, or separate screens, for presets and objects.
+- Showing the `.ini` keys as values.
+
+## D41 — Greyed-out fields follow the desktop rules exactly (2026-12-01)
+
+Decision: Which fields are greyed out follows the design brief, without additions. With supports off
+and no raft, for example, "Support on build plate only", "Auto generated supports", the enforce layers
+and the raft first layer settings stay editable.
+
+Why: Owner's choice: the rules come from the desktop program.
+
+Alternatives rejected:
+
+- Greying out more support fields: differs from the desktop program, and enforce layers matters
+  exactly when supports are off.

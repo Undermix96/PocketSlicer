@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>desktop-simple (mockup, invented sample data)</title>
+<style>
+
+body{margin:0;background:#1A1420}
+a{color:#FF7FB5}a:hover{color:#FFB3D3}
+button,input,select{font:inherit}
+
+</style>
+</head>
+<body>
+
+
+<div style="--bg: #1A1420; --s1: #221A2A; --s2: #2D2336; --s3: #3A2E45; --line: #3A2E45; --text: #F3ECF6; --muted: #B6A8C0; --accent: #FF5FA2; --onAccent: #1A1420; --primary: #F3ECF6; --onPrimary: #1A1420; --changed: #FFC857; --view: #1F1826; --plate: #2D2336; --plateLine: #3A2E45; --obj: #4A3B58; --objLine: #5E4C70; --objTop: #634D77; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 0 20px; min-height: 58px; border-bottom: 1px solid var(--line)">
+    <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em">PocketSlicer</span>
+    <div style="display: flex; gap: 2px; background: var(--s1); border-radius: 12px; padding: 3px">
+      <button aria-pressed="true" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--s3); color: var(--text); font-weight: 600">Prepare</button>
+      <button aria-pressed="false" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600">Preview</button>
+    </div>
+    <span style="flex: 1"></span>
+    <div role="radiogroup" aria-label="Settings editor" style="display: flex; gap: 2px; background: var(--s1); border-radius: 12px; padding: 3px">
+      <label style="min-height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; background: var(--accent); color: var(--onAccent); font-weight: 700"><input type="radio" name="mB" checked style="position: absolute; opacity: 0">Simple</label>
+      <label style="min-height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; color: var(--muted); font-weight: 600"><input type="radio" name="mB" style="position: absolute; opacity: 0">Advanced</label>
+    </div>
+    <span style="color: var(--muted)">klipper.lan · idle</span>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px">
+    <aside aria-label="Profile and objects" style="flex: 1 1 250px; max-width: 280px; display: flex; flex-direction: column; gap: 12px">
+      <section style="border-radius: 16px; background: var(--s1); padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-weight: 700">Profile</span>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted)">Printer<select style="min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px; font-size: 14px; color-scheme: dark"><option>DIY CoreXY 300</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted)">Filament<select style="min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px; font-size: 14px; color-scheme: dark"><option>PETG Black</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted)">Process<select style="min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px; font-size: 14px; color-scheme: dark"><option>0.20 mm Standard</option></select></label>
+      </section>
+      <section aria-label="Objects" style="flex: 1; border-radius: 16px; background: var(--s1); padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Objects</span><button style="min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600">+ Add</button></div>
+        <div style="display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 10px; background: var(--s2); box-shadow: inset 3px 0 0 var(--accent)"><span>bracket_v3.stl</span><span>×1</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 9px 10px"><span>cable_clip.3mf</span><span>×4</span></div>
+      </section>
+    </aside>
+
+    <main aria-label="Plate" style="flex: 999 1 520px; min-width: 0; position: relative; min-height: 640px; border-radius: 20px; background: var(--view); overflow: hidden">
+      <svg viewBox="0 0 800 480" style="position: absolute; left: 5%; top: 8%; width: 90%; height: 80%" role="img" aria-label="Plate with a bracket and four cable clips">
+        <defs>
+          <path id="rb-br" d="M76 130 h50 a6 6 0 0 1 6 6 v28 a6 6 0 0 1 -6 6 h-50 a6 6 0 0 1 -6 -6 v-28 a6 6 0 0 1 6 -6 z M101 142 a8 8 0 1 0 0.01 0 z" fill-rule="evenodd" vector-effect="non-scaling-stroke"></path>
+          <g id="rb-cl"><rect x="150" y="118" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="134" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="150" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect><rect x="150" y="166" width="50" height="10" rx="5" vector-effect="non-scaling-stroke"></rect></g>
+        </defs>
+        <polygon points="62.2,235 400,430 737.8,235 737.8,246 400,441 62.2,246" style="fill: var(--bg)"></polygon>
+        <g transform="matrix(1.126 0.65 -1.126 0.65 400 40)">
+          <rect width="300" height="300" rx="14" style="fill: var(--plate); stroke: var(--plateLine)" vector-effect="non-scaling-stroke"></rect>
+          <path d="M75 0V300M150 0V300M225 0V300M0 75H300M0 150H300M0 225H300" style="stroke: var(--plateLine)" vector-effect="non-scaling-stroke"></path>
+        </g>
+        <g style="fill: var(--obj); stroke: var(--objLine)"><use href="#rb-br" transform="matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#rb-br" transform="translate(0 -9) matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#rb-br" transform="translate(0 -18) matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#rb-br" transform="translate(0 -27) matrix(1.126 0.65 -1.126 0.65 400 40)"></use></g>
+        <use href="#rb-br" transform="translate(0 -36) matrix(1.126 0.65 -1.126 0.65 400 40)" style="fill: var(--objTop); stroke: var(--accent)" stroke-width="2"></use>
+        <g style="fill: var(--obj); stroke: var(--objLine)"><use href="#rb-cl" transform="matrix(1.126 0.65 -1.126 0.65 400 40)"></use><use href="#rb-cl" transform="translate(0 -6) matrix(1.126 0.65 -1.126 0.65 400 40)"></use></g>
+        <use href="#rb-cl" transform="translate(0 -12) matrix(1.126 0.65 -1.126 0.65 400 40)" style="fill: var(--objTop); stroke: var(--objLine)"></use>
+      </svg>
+      <span style="position: absolute; left: 16px; top: 14px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 13px">bracket_v3 · 62 × 40 × 28 mm</span>
+      <div role="toolbar" aria-label="Plate tools" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 16px; background: var(--bg)">
+        <button style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--s3); color: var(--text); font-weight: 600">Arrange</button>
+        <button style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text)">Duplicate</button>
+        <button style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text)">Remove</button>
+        <span aria-hidden="true" style="width: 1px; background: var(--line); margin: 6px 4px"></span>
+        <button style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text)">Top view</button>
+      </div>
+    </main>
+
+    <aside aria-label="Print settings, simple" style="flex: 1 1 290px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
+      <section style="border-radius: 16px; background: var(--s1); padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between"><span style="font-weight: 700">Print settings</span><button style="border: 0; background: none; padding: 0; color: var(--muted); text-decoration: underline">Reset 2</button></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button style="min-height: 72px; border: 0; border-radius: 12px; background: var(--s2); color: var(--text); text-align: left; padding: 10px"><span style="display: block; font-size: 12px; color: var(--muted)">Layer</span><span style="font-size: 22px; font-weight: 700">0.20 mm</span></button>
+          <button aria-expanded="true" style="min-height: 72px; border: 0; border-radius: 12px; background: var(--accent); color: var(--onAccent); text-align: left; padding: 10px"><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600">Infill · changed<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: var(--changed); box-shadow: 0 0 0 2px var(--onAccent)"></span></span><span style="font-size: 22px; font-weight: 700">18%</span></button>
+          <button style="min-height: 72px; border: 0; border-radius: 12px; background: var(--s2); color: var(--text); text-align: left; padding: 10px"><span style="display: block; font-size: 12px; color: var(--muted)">Perimeters</span><span style="font-size: 22px; font-weight: 700">3</span></button>
+          <button style="min-height: 72px; border: 0; border-radius: 12px; background: var(--s2); color: var(--text); text-align: left; padding: 10px"><span style="display: block; font-size: 12px; color: var(--muted)">Supports</span><span style="font-size: 22px; font-weight: 700">None</span></button>
+          <button style="min-height: 72px; border: 1.5px solid var(--changed); border-radius: 12px; background: var(--s2); color: var(--text); text-align: left; padding: 10px"><span style="display: block; font-size: 12px; color: var(--changed); font-weight: 600">Brim · changed</span><span style="font-size: 22px; font-weight: 700">4 mm</span></button>
+          <button style="min-height: 72px; border: 0; border-radius: 12px; background: var(--s2); color: var(--text); text-align: left; padding: 10px"><span style="display: block; font-size: 12px; color: var(--muted)">Nozzle / bed</span><span style="font-size: 22px; font-weight: 700">240/80</span></button>
+        </div>
+      </section>
+      <section aria-label="Editing infill" style="border-radius: 16px; background: var(--s1); border: 1.5px solid var(--accent); padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <label style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between"><span style="font-weight: 600">Infill density</span><span style="color: var(--muted)">profile: 15%</span></span><input type="range" min="0" max="100" value="18" style="accent-color: var(--accent); min-height: 30px"></label>
+        <label style="display: flex; justify-content: space-between; align-items: center">Pattern<select style="min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--text); padding: 0 8px; color-scheme: dark"><option>Gyroid</option></select></label>
+      </section>
+      <section style="margin-top: auto; border-radius: 16px; background: var(--s1); padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1">2h 14m</span>
+        <span style="color: var(--muted)">38.2 g · 12.6 m · sliced in 41 s</span>
+        <div style="display: flex; gap: 8px">
+          <button style="flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600">Upload</button>
+          <button style="flex: 1.6; min-height: 48px; border-radius: 12px; border: 0; background: var(--primary); color: var(--onPrimary); font-weight: 700">Upload &amp; print</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+</body>
+</html>

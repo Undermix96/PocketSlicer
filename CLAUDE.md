@@ -12,6 +12,7 @@ Self-hosted, mobile-first web slicer that drives the PrusaSlicer engine (2.9.7 c
 | Original technical notes: build, CLI, Moonraker, 3.0 changes (Italian, kept as is) | [`docs/TECH_NOTES.md`](docs/TECH_NOTES.md) | Before engine, CLI or Moonraker work | Never edited. Measured results go to `docs/ENGINE.md` |
 | Research log: facts checked, their sources and dates | [`docs/research/`](docs/research/) (one file per session, `YYYY-MM-DD-<topic>.md`) | Before looking something up again | When you verify an external fact |
 | Risk register | [`docs/RISKS.md`](docs/RISKS.md) | Before planning a phase | When a risk appears, changes or is closed |
+| UI design: guidelines, mockups, settings brief, parameter reference | [`docs/design/`](docs/design/README.md) | Before any frontend work | When the design changes (with its decision) |
 | Engine build and measured CLI behaviour | [`docs/ENGINE.md`](docs/ENGINE.md) | Before touching `engine/` or the CLI adapter | With each engine change or measurement |
 
 Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified facts in `docs/research/` and `docs/ENGINE.md` override `[da verificare]` claims in TECH_NOTES.

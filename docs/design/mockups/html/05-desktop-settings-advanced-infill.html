@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>05-desktop-settings-advanced-infill (mockup, invented sample data)</title>
+<style>
+
+body{margin:0;background:#0E0F11}
+a{color:#FFC53D}a:hover{color:#FFD877}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled,input:disabled{cursor:default}
+
+body{margin:0;background:#0E0F11}
+</style>
+</head>
+<body>
+
+
+<div style="min-height: 1250px; display: flex; flex-direction: column">
+
+<div style="position: relative; box-sizing: border-box; background: #0E0F11; color: #EDEDEF; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; min-height: 900px; height: 100%">
+
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 0 20px; min-height: 58px; border-bottom: 1px solid #2E3136">
+    <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em">PocketSlicer</span>
+
+
+      <button style="min-height: 40px; padding: 0 14px; border: 1.5px solid #6A6E76; border-radius: 10px; background: transparent; color: #EDEDEF; font-weight: 600">← Back to plate</button>
+      <span style="font-size: 18px; font-weight: 700">Settings</span>
+      <div role="group" aria-label="Settings mode" style="display: flex; gap: 2px; background: #16181B; border-radius: 12px; padding: 3px">
+        <button aria-pressed="false" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; font-weight: 600; font-size: 14px; background: transparent; color: #A0A3AA">Simple</button><button aria-pressed="true" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; font-weight: 700; font-size: 14px; background: #FFC53D; color: #0E0F11">Advanced</button>
+      </div>
+
+    <span style="flex: 1"></span>
+    <span style="color: #A0A3AA">klipper.lan · idle</span>
+
+  </header>
+
+
+
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 14px; padding: 14px; align-items: flex-start">
+    <nav aria-label="Settings sections" style="flex: 1 1 220px; max-width: 250px; border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+      <button aria-pressed="true" style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-radius: 10px; font-weight: 700; border: 1px solid #FFC53D; background: #1E2024; color: #FFC53D"><span>Print</span><span style="color: #A0A3AA; font-weight: 500"></span></button><button aria-pressed="false" style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-radius: 10px; font-weight: 700; border: 1px solid transparent; background: transparent; color: #EDEDEF"><span>Filament</span><span style="color: #A0A3AA; font-weight: 500"></span></button><button aria-pressed="false" style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-radius: 10px; font-weight: 700; border: 1px solid transparent; background: transparent; color: #EDEDEF; margin-top: 8px"><span>Printer ⚠</span><span style="color: #A0A3AA; font-weight: 500"></span></button>
+      <div style="height: 1px; background: #2E3136; margin: 8px 0"></div>
+      <button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Layers and perimeters</span><span style="color: #FFC53D"></span></button><button aria-current="true" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: #1E2024; color: #EDEDEF; font-weight: 700; box-shadow: inset 3px 0 0 #FFC53D"><span>Infill</span><span style="color: #FFC53D">1 changed</span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Skirt and brim</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Support material</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Speed</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Multiple Extruders</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Advanced</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Output options</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Notes</span><span style="color: #FFC53D"></span></button><button aria-current="false" style="min-height: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 9px; text-align: left; font-size: 13px; background: transparent; color: #EDEDEF; font-weight: 500"><span>Dependencies</span><span style="color: #FFC53D"></span></button>
+    </nav>
+
+    <main aria-label="Settings list" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800">Print · Infill</h1>
+        <span style="flex: 1"></span>
+        <input aria-label="Search settings" placeholder="Search settings or keys" value="" style="width: 260px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF">
+        <button aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 600; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF">Only changed</button>
+      </div>
+
+
+
+
+        <section style="border-radius: 16px; background: #16181B; padding: 6px 0">
+          <h2 style="margin: 0; padding: 10px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #A0A3AA">Infill</h2>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 700; color: #FFC53D">Fill density<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">Changed</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">fill_density</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Fill density" value="18" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1.5px solid #FFC53D; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">%</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA">preset: 15</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Fill pattern<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">fill_pattern</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+                <button aria-label="Fill pattern" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; min-width: 170px">gyroid ▾</button>
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Length of the infill anchor<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">infill_anchor</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Length of the infill anchor" value="600%" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">mm or %</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Maximum length of the infill anchor<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">infill_anchor_max</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Maximum length of the infill anchor" value="50" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">mm or %</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Top fill pattern<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">top_fill_pattern</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+                <button aria-label="Top fill pattern" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; min-width: 170px">monotonic ▾</button>
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Bottom fill pattern<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">bottom_fill_pattern</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+                <button aria-label="Bottom fill pattern" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; min-width: 170px">monotonic ▾</button>
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+        </section>
+
+        <section style="border-radius: 16px; background: #16181B; padding: 6px 0">
+          <h2 style="margin: 0; padding: 10px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #A0A3AA">Ironing</h2>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Enable ironing<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">ironing</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+                <button role="switch" aria-checked="false" aria-label="Enable ironing" style="min-height: 36px; min-width: 64px; border-radius: 22px; font-weight: 700; border: 1px solid #6A6E76; background: transparent; color: #EDEDEF">Off</button>
+
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #8A8D94">Ironing Type<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">Needs Enable ironing on</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">ironing_type</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+                <button aria-label="Ironing Type" disabled style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #3A3D45; background: transparent; color: #8A8D94; padding: 0 10px; min-width: 170px">top ▾</button>
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #8A8D94">Flow rate<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">Needs Enable ironing on</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">ironing_flowrate</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Flow rate" value="15" disabled style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #3A3D45; background: transparent; color: #8A8D94; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">%</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #8A8D94">Spacing between ironing passes<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">Needs Enable ironing on</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">ironing_spacing</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Spacing between ironing passes" value="0.1" disabled style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #3A3D45; background: transparent; color: #8A8D94; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">mm</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+        </section>
+
+        <section style="border-radius: 16px; background: #16181B; padding: 6px 0">
+          <h2 style="margin: 0; padding: 10px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #A0A3AA">Reducing printing time</h2>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Automatic infill combination<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">automatic_infill_combination</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+                <button role="switch" aria-checked="false" aria-label="Automatic infill combination" style="min-height: 36px; min-width: 64px; border-radius: 22px; font-weight: 700; border: 1px solid #6A6E76; background: transparent; color: #EDEDEF">Off</button>
+
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #8A8D94">Automatic infill combination - Max layer height<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA">Needs Automatic infill combination on</span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">automatic_infill_combination_max_layer_height</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Automatic infill combination - Max layer height" value="100%" disabled style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #3A3D45; background: transparent; color: #8A8D94; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px"></span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Combine infill every<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">infill_every_layers</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Combine infill every" value="1" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">layers</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+        </section>
+
+        <section style="border-radius: 16px; background: #16181B; padding: 6px 0">
+          <h2 style="margin: 0; padding: 10px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #A0A3AA">Advanced</h2>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Solid infill every<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">solid_infill_every_layers</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Solid infill every" value="0" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">layers</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Fill angle<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">fill_angle</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Fill angle" value="45" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">°</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Solid infill threshold area<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">solid_infill_below_area</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Solid infill threshold area" value="70" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">mm²</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Bridging angle<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">bridge_angle</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+
+
+                <input aria-label="Bridging angle" value="0" style="min-height: 36px; box-sizing: border-box; border-radius: 9px; border: 1px solid #6A6E76; background: #1E2024; color: #EDEDEF; padding: 0 10px; width: 110px; text-align: right"><span style="width: 44px; color: #A0A3AA; font-size: 12px">°</span>
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Only retract when crossing perimeters<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">only_retract_when_crossing_perimeters</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+                <button role="switch" aria-checked="false" aria-label="Only retract when crossing perimeters" style="min-height: 36px; min-width: 64px; border-radius: 22px; font-weight: 700; border: 1px solid #6A6E76; background: transparent; color: #EDEDEF">Off</button>
+
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 250px 100px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid #2E3136">
+              <span style="min-width: 0; font-weight: 500; color: #EDEDEF">Infill before perimeters<span style="display: block; font-size: 12px; font-weight: 500; color: #A0A3AA"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A0A3AA; overflow-wrap: anywhere">infill_first</span>
+              <span style="display: flex; align-items: center; gap: 6px">
+
+                <button role="switch" aria-checked="false" aria-label="Infill before perimeters" style="min-height: 36px; min-width: 64px; border-radius: 22px; font-weight: 700; border: 1px solid #6A6E76; background: transparent; color: #EDEDEF">Off</button>
+
+
+              </span>
+              <span style="font-size: 12px; color: #A0A3AA"></span>
+            </div>
+
+        </section>
+
+    </main>
+
+    <aside aria-label="This slice" style="flex: 1 1 250px; max-width: 280px; display: flex; flex-direction: column; gap: 10px">
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-weight: 700">3 changed</span>
+        <span style="display: flex; flex-direction: column; font-size: 13px"><span>Fill density</span><span style="color: #FFC53D">15 → 18</span></span><span style="display: flex; flex-direction: column; font-size: 13px"><span>Brim type</span><span style="color: #FFC53D">no_brim → outer_only</span></span><span style="display: flex; flex-direction: column; font-size: 13px"><span>Brim width</span><span style="color: #FFC53D">0 → 4</span></span>
+        <button style="border: 0; background: none; padding: 0; color: #A0A3AA; text-decoration: underline; text-align: left">Reset to presets</button>
+      </section>
+      <section style="border-radius: 16px; background: #16181B; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <span style="color: #A0A3AA; font-size: 13px">Changes apply to this slice only. Presets are not modified.</span>
+        <button style="min-height: 48px; border-radius: 12px; border: 0; background: #FFC53D; color: #0E0F11; font-weight: 700">Slice</button>
+        <button style="min-height: 44px; border-radius: 12px; border: 1.5px solid #6A6E76; background: transparent; color: #EDEDEF; font-weight: 600">Slice &amp; print</button>
+      </section>
+    </aside>
+  </div>
+
+
+
+
+
+
+
+
+
+</div>
+</div>
+
+</body>
+</html>
