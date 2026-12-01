@@ -1,6 +1,6 @@
 # PocketSlicer
 
-> **Work in progress.** Early prototype: slice and send to Moonraker work; no login, no parameter editing, no preview yet.
+> **Work in progress.** Early prototype: presets, common settings, a 3D view of the plate, a per-layer G-code view and sending to Moonraker work; no login yet.
 
 A self-hosted, mobile-first web slicer. Upload STL/3MF files from your phone, pick printer, filament and print presets, change the common settings if needed, slice, and send the G-code to a Klipper printer via Moonraker. Under the hood it runs the console (CLI) build of the PrusaSlicer engine in Docker. There is no remote desktop and no cloud.
 
@@ -19,8 +19,9 @@ PocketSlicer is an independent project. It is **not affiliated with or endorsed 
 | P1 Engine feasibility | Done: PrusaSlicer 2.9.7 console build in Docker, smoke-tested ([`docs/ENGINE.md`](docs/ENGINE.md)) |
 | P2 Prototype 1 | Done: profile, upload, slice, Upload / Upload and print to Moonraker, verified on a real printer |
 | P3 Release pipeline | Done: manual CI, multi-arch images on GHCR, first release `2026.11.30-b1` |
-| P4 Prototype 2 | Separate printer, filament and print presets from a PrusaSlicer config bundle; the common settings can be changed per slice |
-| P5–P6 | Browser previews, polished PWA |
+| P4 Prototype 2 | Done: separate printer, filament and print presets from a PrusaSlicer config bundle; the common settings can be changed per slice; verified on a real printer |
+| P5 Prototype 3 | The app arranges the plate and shows it in 3D before slicing; a light per-layer G-code view after slicing (owner check on a phone pending) |
+| P6 | Polished PWA |
 
 Detailed progress is tracked outside the repo. Decisions are in [`DECISIONS.md`](DECISIONS.md).
 
