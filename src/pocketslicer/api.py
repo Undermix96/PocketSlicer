@@ -102,6 +102,8 @@ def job_view(job: Job, store: JobStore) -> dict[str, Any]:
     view: dict[str, Any] = {
         "id": job.id,
         "state": job.state.value,
+        # The models are converted: settings can change without a new upload (D27).
+        "prepared": job.prepared,
         "error": job.error.value if job.error else None,
         "error_detail": job.error_detail,
         "plate_error": job.plate_error,

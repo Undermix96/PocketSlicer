@@ -54,6 +54,7 @@ def test_upload_prepares_an_arranged_plate_without_slicing(tmp_path: Path) -> No
     with _client(e) as c:
         job = wait_ready(c, submit(c, ["a.stl", "b.stl"]).json()["id"])
         assert job["state"] == "ready" and job["plate_error"] is None
+        assert job["prepared"] is True
         assert e.engine.slices == []  # D27: nothing is sliced before the user asks
         r = c.get(f"/api/jobs/{job['id']}/plate")
         assert r.status_code == 200
