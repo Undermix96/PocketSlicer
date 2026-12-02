@@ -202,11 +202,25 @@ describe("settings changes (D27)", () => {
     expect(f.calls).toEqual([]);
   });
 
-  test("slicing with unsent changes arranges first and does not slice older settings", async () => {
+  test("slicing with unsent changes arranges first, then slices once: one tap", async () => {
     const f = await uploaded();
     f.controller.setSettings(settings({ perimeters: "4" }));
     await f.controller.slice();
-    expect(f.calls).toEqual(['configure {"perimeters":"4"}', "poll"]);
+    await f.flush();
+    // Never the older settings: the slice request comes after the arrangement with the new ones.
+    expect(f.calls).toEqual(['configure {"perimeters":"4"}', "poll", "slice"]);
+  });
+
+  test("a refused arrangement cancels the slice that was waiting for it", async () => {
+    const f = await uploaded();
+    f.next.configure = [refused("invalid_parameter_value", "brim_width")];
+    f.controller.setSettings(settings({ brim_width: "999" }));
+    await f.controller.slice();
+    await f.flush();
+    expect(f.calls).toEqual(['configure {"brim_width":"999"}']);
+    f.controller.setSettings(settings());
+    await f.tick();
+    expect(f.calls).not.toContain("slice");
   });
 
   test("changes during a slice are sent when it ends", async () => {

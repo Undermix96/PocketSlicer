@@ -88,6 +88,8 @@ export class JobController {
   private arranged = "";
   private configuring = false;
   private slicing = false;
+  /** Slice was tapped while settings were still being sent: slice once the plate is ready. */
+  private sliceWhenReady = false;
   private uploadToken = 0;
 
   constructor(api: Api, storage: Storage | null = null, timers: Timers = browserTimers) {
@@ -114,6 +116,7 @@ export class JobController {
     this.arranged = "";
     this.configuring = false;
     this.slicing = false;
+    this.sliceWhenReady = false;
     this.status.value = EMPTY;
   }
 
@@ -265,7 +268,15 @@ export class JobController {
       return;
     }
     // Settings changed while the job was busy: arrange again with them now.
-    if (this.status.value.stale && !this.status.value.error) this.schedule(0);
+    if (this.status.value.stale && !this.status.value.error) {
+      this.schedule(0);
+      return;
+    }
+    if (this.sliceWhenReady) {
+      this.sliceWhenReady = false;
+      // The plate is ready with the settings that were on screen at the tap.
+      if (job.state === "ready" && !job.plate_error) void this.slice();
+    }
   }
 
   /** The settings now on screen. Sent to the job once the user pauses. */
@@ -311,6 +322,7 @@ export class JobController {
         this.gone(res.error);
         return;
       }
+      this.sliceWhenReady = false;
       const transient = TRANSIENT.has(res.error);
       // With no answer the server may have applied them: nothing counts as arranged any more.
       if (res.error === "server_unreachable" || res.error === "unknown_error") this.arranged = "";
@@ -353,7 +365,9 @@ export class JobController {
       this.patch({ stale: true });
     }
     if (this.status.value.stale) {
-      // Never slice with older settings than the ones on screen: arrange with them first.
+      // Never slice with older settings than the ones on screen: arrange with them first, and
+      // slice as soon as that is done (one tap).
+      this.sliceWhenReady = true;
       this.timers.clear(this.configTimer);
       await this.sendSettings();
       return;

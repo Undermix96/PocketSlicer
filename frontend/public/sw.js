@@ -31,9 +31,14 @@ async function store(request, response) {
   );
 }
 
-async function networkFirst(event, key) {
+async function networkFirst(event, key, shell = false) {
   try {
     const response = await fetch(event.request);
+    if (shell && !response.ok) {
+      // A proxy error page while the server restarts: the app is shown instead.
+      const cached = await caches.match(key);
+      if (cached) return cached;
+    }
     event.waitUntil(store(key, response.clone()));
     return response;
   } catch (error) {
@@ -59,7 +64,10 @@ self.addEventListener("fetch", (event) => {
   if (!url.pathname.startsWith(scope.pathname)) return;
   const path = url.pathname.slice(scope.pathname.length);
   if (path === "api" || path.startsWith("api/")) return;
-  if (request.mode === "navigate") event.respondWith(networkFirst(event, scope.href));
-  else if (path.startsWith("assets/")) event.respondWith(cacheFirst(event));
+  if (request.mode === "navigate") {
+    // Only the app's own page is the offline shell; a visit to icon.svg or a licence file is not.
+    if (path === "" || path === "index.html")
+      event.respondWith(networkFirst(event, scope.href, true));
+  } else if (path.startsWith("assets/")) event.respondWith(cacheFirst(event));
   else event.respondWith(networkFirst(event, request));
 });

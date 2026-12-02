@@ -5,7 +5,7 @@ import { type JobView, jobUrl, PRESET_TYPES } from "../core/api.ts";
 import { configOf } from "../core/editor.ts";
 import { duration, grams, metersFromMm, millimetres } from "../core/format.ts";
 import { code, has, lang, settingName, t } from "../i18n/index.ts";
-import { Card, Warnings } from "./common.tsx";
+import { Card, JobProblem, Warnings } from "./common.tsx";
 import { desktop, useStore } from "./context.ts";
 import { Icon } from "./icons.tsx";
 import { readable } from "./readable.ts";
@@ -183,6 +183,7 @@ export function Preview() {
   if (job?.state !== "done" || store.outdated()) {
     return (
       <main class="preview empty">
+        <JobProblem />
         <p>{t("preview_empty")}</p>
         <button type="button" class="button" onClick={() => store.go("prepare")}>
           {t("back_to_plate")}

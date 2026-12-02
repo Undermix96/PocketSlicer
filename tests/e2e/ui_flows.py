@@ -440,9 +440,13 @@ def service_worker(playwright: Any) -> None:
         "async () => (await (await caches.open('pocketslicer-v1')).keys()).map((r) => r.url)"
     )
     assert cached and not any("/api/" in url for url in cached), cached
+    # A visit to another file of the app must not replace the cached shell.
+    page.goto(f"http://localhost:{port}/icon.svg")
     context.set_offline(True)
-    page.reload()
+    page.goto(f"http://localhost:{port}/")
     expect(page.locator("header.top")).to_be_visible()
+    assert page.evaluate("() => document.contentType") == "text/html"
+    expect(page.get_by_test_id("all-settings")).to_be_visible()
     context.set_offline(False)
     secure.close()
 

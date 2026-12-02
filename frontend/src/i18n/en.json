@@ -130,6 +130,7 @@
   "mode_advanced": "Advanced",
   "mode_label": "Setting mode",
   "mode_simple": "Simple",
+  "model_failed_title": "The model could not be read",
   "nav_label": "Screen",
   "nav_prepare": "Prepare",
   "nav_preview": "Preview",

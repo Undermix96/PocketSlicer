@@ -201,7 +201,7 @@ export function JobProblem() {
     text = code("error", error.code, error.parameter);
   } else if (job?.state === "error") {
     key = `slice ${job.id} ${status.revision} ${job.error}`;
-    title = t("slice_failed_title");
+    title = t(job.error === "model_invalid" ? "model_failed_title" : "slice_failed_title");
     text = code("error", job.error ?? "unknown_error");
     detail = job.error_detail;
   } else if (job?.state === "ready" && job.plate_error) {
@@ -216,7 +216,9 @@ export function JobProblem() {
       {detail && <p class="muted">{t("engine_detail", { detail })}</p>}
       <div class="card-actions">
         {store.screen.value !== "settings" &&
-          (error?.parameter || job?.state === "error" || job?.plate_error) && (
+          (error?.parameter ||
+            (job?.state === "error" && job.error !== "model_invalid") ||
+            job?.plate_error) && (
             <button type="button" class="button" onClick={() => store.go("settings")}>
               {t("open_settings")}
             </button>
