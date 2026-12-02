@@ -15,8 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-from test_api import IDS, Env, FakeEngine, submit, wait_final, wait_ready, wait_state
+from test_api import IDS, Env, FakeEngine, authed, submit, wait_final, wait_ready, wait_state
 from test_api_plate import _mesh_boxes
 from test_prusaslicer_adapter import FIXTURES, REAL, _model_part
 
@@ -98,7 +97,7 @@ def test_preview_built_during_a_settings_change_is_not_served_for_the_new_slice(
     e = Env(tmp_path)
     engine = TwoGcodes()
     entered, release = _gate_first_write(monkeypatch, "preview-0.bin")  # generation 0
-    with TestClient(create_app(e.settings, engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl", "b.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         result: dict[str, Any] = {}
@@ -123,7 +122,7 @@ def test_mesh_rebuilt_during_a_rearrange_is_not_served_for_the_new_plate(
     """GET /plate rebuilds a missing mesh from the old plate; meanwhile PUT /config re-arranges.
     The mesh served afterwards must be the one of the current plate.3mf."""
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl", "b.stl"]).json()["id"]
         assert wait_ready(c, job_id)["state"] == "ready"
         e.store.mesh(job_id).unlink()
@@ -147,7 +146,7 @@ def test_failed_config_write_changes_nothing(tmp_path: Path) -> None:
     dropping the old slice must not leave the new config on disk under the old job settings,
     nor delete the G-code of a job that stays `done`."""
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         config_before = e.store.config(job_id).read_bytes()
@@ -164,7 +163,7 @@ def test_failed_config_write_changes_nothing(tmp_path: Path) -> None:
 
 def test_state_machine_rejects_double_actions(tmp_path: Path) -> None:
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_ready(c, job_id)["state"] == "ready"
         first = c.post(f"/api/jobs/{job_id}/slice")
@@ -303,7 +302,7 @@ def test_non_printable_item_with_single_quotes_does_not_crash_the_plate(tmp_path
 
 def test_mesh_format_round_trip_matches_the_plate_boxes(tmp_path: Path) -> None:
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl", "b.stl", "c.stl"]).json()["id"]
         assert wait_ready(c, job_id)["state"] == "ready"
         boxes = _mesh_boxes(c.get(f"/api/jobs/{job_id}/plate").content)
@@ -320,10 +319,10 @@ def test_mesh_format_round_trip_matches_the_plate_boxes(tmp_path: Path) -> None:
 def test_plate_logs_hold_no_file_names(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     e = Env(tmp_path)
     e.engine.part_size = 230  # plate error path too
-    secret = "Mario-Rossi-secret"  # noqa: S105 - an invented file name
+    secret = "Mario-Rossi-secret"
     with (
         caplog.at_level("DEBUG"),
-        TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c,
+        authed(create_app(e.settings, e.engine, e.printer, e.store)) as c,
     ):
         job_id = submit(c, [f"{secret}.stl"]).json()["id"]
         assert wait_ready(c, job_id)["plate_error"] == "model_too_large"

@@ -40,6 +40,9 @@ def _warning_codes() -> set[str]:
     profiles = (SRC / "profiles.py").read_text(encoding="utf-8")
     codes |= set(re.findall(r'"(profiles?_[a-z_]+)"', profiles))
     codes.add("server_unreachable")  # produced by the frontend itself
+    # Built with f-strings in config._secret (D52).
+    for key in ("auth_username", "auth_password"):
+        codes |= {f"{key}_conflict", f"{key}_file_unreadable"}
     return codes
 
 

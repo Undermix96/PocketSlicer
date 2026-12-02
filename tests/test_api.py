@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from pocketslicer.api import create_app
@@ -37,6 +38,17 @@ GCODE = (
     "; estimated printing time (normal mode) = 2m 3s\n"
 )
 NS3MF = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+# Invented credentials of the single test user (D52).
+USERNAME = "invented-user"
+PASSWORD = "invented-password-1234"
+
+
+def authed(app: FastAPI) -> TestClient:
+    """A client logged in as the single user (D52); cookies stay with the client."""
+    c = TestClient(app)
+    response = c.post("/api/session", json={"username": USERNAME, "password": PASSWORD})
+    assert response.status_code == 200, response.text
+    return c
 
 
 def fake_3mf(count: int, size: float = 10.0) -> bytes:
@@ -128,6 +140,8 @@ class Env:
             "DATA_DIR": str(tmp_path / "data"),
             "MAX_UPLOAD_MB": "1",
             "MAX_FILES": "3",
+            "AUTH_USERNAME": USERNAME,
+            "AUTH_PASSWORD": PASSWORD,
         }
         base.update(env or {})
         self.settings = load_settings(base)
@@ -145,7 +159,7 @@ def env(tmp_path: Path) -> Env:
 @pytest.fixture
 def client(env: Env) -> Iterator[TestClient]:
     app = create_app(env.settings, env.engine, env.printer, env.store)
-    with TestClient(app) as c:
+    with authed(app) as c:
         yield c
 
 
@@ -208,7 +222,7 @@ def test_health_and_config(client: TestClient) -> None:
 
 def test_config_never_exposes_api_key(tmp_path: Path) -> None:
     e = Env(tmp_path, {"MOONRAKER_API_KEY": "invented-secret-value"})
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         for path in ("/api/config", "/api/profiles", "/api/health"):
             assert "invented-secret-value" not in c.get(path).text
 
@@ -292,7 +306,7 @@ def test_send_errors(client: TestClient, env: Env, error: SendError) -> None:
 
 def test_printer_not_configured(tmp_path: Path) -> None:
     e = Env(tmp_path, {"MOONRAKER_URL": ""})
-    with TestClient(create_app(e.settings, e.engine, None, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, None, e.store)) as c:
         cfg = c.get("/api/config").json()
         assert cfg["printer_configured"] is False
         assert "moonraker_url_missing" in cfg["warnings"]
@@ -309,7 +323,7 @@ def test_unknown_job(client: TestClient) -> None:
 
 def test_profiles_dir_missing(tmp_path: Path) -> None:
     e = Env(tmp_path, {"PROFILES_DIR": str(tmp_path / "absent")})
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         assert c.get("/api/profiles").status_code == 503
         assert "profiles_dir_unreadable" in c.get("/api/config").json()["warnings"]
 
@@ -338,7 +352,7 @@ def test_leftover_folders_removed_at_start(tmp_path: Path) -> None:
     e = Env(tmp_path)
     stale = e.settings.data_dir / "jobs" / "old"
     stale.mkdir(parents=True)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)):
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)):
         assert not stale.exists()
 
 
@@ -357,7 +371,7 @@ def test_refusal_reason_is_in_the_job_view(client: TestClient, env: Env) -> None
             )
 
     e = env
-    with TestClient(create_app(e.settings, Refusing(), e.printer, e.store)) as c:
+    with authed(create_app(e.settings, Refusing(), e.printer, e.store)) as c:
         job = wait_final(c, submit(c, ["a.stl"]).json()["id"])
     assert job["error"] == "slice_rejected" and job["error_detail"] == "Too tall."
     ok = wait_final(client, submit(client, ["b.stl"]).json()["id"])

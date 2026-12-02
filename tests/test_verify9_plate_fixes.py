@@ -9,8 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-from test_api import IDS, Env, submit, wait_final, wait_ready
+from test_api import IDS, Env, authed, submit, wait_final, wait_ready
 from test_plate import cube_mesh, model_xml
 
 from pocketslicer import profiles
@@ -43,7 +42,7 @@ def test_failed_config_replace_keeps_the_gcode_of_a_done_job(
     """The new config is written, but moving it into place fails. store.update_config promises
     'then the job and its config are unchanged': the done job must keep its G-code."""
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         before = e.store.config(job_id).read_bytes()
@@ -68,7 +67,7 @@ def test_failed_config_replace_keeps_the_gcode_of_a_done_job(
 def test_reslice_that_writes_nothing_never_passes(tmp_path: Path) -> None:
     """R11: after new settings, a slice that writes no G-code is an error, not the old G-code."""
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         assert c.put(f"/api/jobs/{job_id}/config", json=_config()).status_code == 202
@@ -96,7 +95,7 @@ def test_reslice_that_writes_nothing_never_passes(tmp_path: Path) -> None:
 
 def test_every_rearrange_gets_new_viewer_file_names_and_drops_old_ones(tmp_path: Path) -> None:
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         assert c.get(f"/api/jobs/{job_id}/preview").status_code == 200
@@ -121,7 +120,7 @@ def test_viewer_endpoints_refuse_while_the_plate_is_rearranged(tmp_path: Path) -
     """No GET may build a mesh for the new generation from the previous plate."""
     e = Env(tmp_path)
     gate = threading.Event()
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_ready(c, job_id)["state"] == "ready"
         original = e.engine.prepare
@@ -152,7 +151,7 @@ def test_put_config_for_a_job_removed_while_presets_are_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     e = Env(tmp_path)
-    with TestClient(create_app(e.settings, e.engine, e.printer, e.store)) as c:
+    with authed(create_app(e.settings, e.engine, e.printer, e.store)) as c:
         job_id = submit(c, ["a.stl"]).json()["id"]
         assert wait_final(c, job_id)["state"] == "done"
         original = profiles.ProfileLibrary.scan

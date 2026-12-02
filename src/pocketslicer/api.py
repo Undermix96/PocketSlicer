@@ -2,7 +2,9 @@
 
 Errors are always JSON `{"error": "<code>"}` with stable codes; the UI translates them (D18).
 Unexpected exceptions are caught here and logged by type only: their messages can contain user
-file names. No authentication until P6 (D10): run only on a LAN or behind a VPN.
+file names. Every call except the healthcheck and the session endpoints needs the session of
+the single user (D52); the middleware also refuses cross-origin writes and adds the security
+headers (D55).
 """
 
 from __future__ import annotations
@@ -11,8 +13,10 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict, dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -20,12 +24,13 @@ from fastapi import FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, Field, StrictBool, StrictStr
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
 from pocketslicer import SOURCE_URL, __version__
 from pocketslicer.config import Settings
+from pocketslicer.domain.auth import SESSION_LIFETIME, LoginLock, Sessions, credentials_match
 from pocketslicer.domain.jobs import Job, JobState
 from pocketslicer.domain.names import unique_model_names
 from pocketslicer.domain.options import OptionSchema
@@ -45,6 +50,14 @@ from pocketslicer.option_schema import load_schema
 from pocketslicer.plates import ensure_mesh, ensure_preview
 from pocketslicer.ports import PrinterHost, SendError, SlicerEngine
 from pocketslicer.profiles import ProfileLibrary, ProfileScan
+from pocketslicer.security import (
+    SAFE_METHODS,
+    SECURITY_HEADERS,
+    SESSION_COOKIE,
+    came_over_https,
+    host_allowed,
+    is_cross_origin,
+)
 from pocketslicer.store import JobStore
 from pocketslicer.worker import SliceWorker
 
@@ -54,6 +67,10 @@ _CHUNK = 1 << 20
 CLEANUP_INTERVAL_S = 600
 # Multipart overhead allowed on top of MAX_UPLOAD_MB (boundaries, headers, the profile field).
 _MULTIPART_SLACK = 1 << 20
+# D55: every other request body is small JSON.
+_MAX_JSON_BYTES = 1 << 20
+# Reachable without a session (D52).
+_OPEN_PATHS = frozenset({"/api/health", "/api/session"})
 _STATUS_CODES = {
     400: "invalid_request",
     404: "not_found",
@@ -115,6 +132,11 @@ class JobSettings:
     plate_settings: dict[str, str]
 
 
+class LoginRequest(BaseModel):
+    username: StrictStr = Field(max_length=1024)
+    password: StrictStr = Field(max_length=4096)
+
+
 class SendRequest(BaseModel):
     # Strict: only JSON true starts a print, never "yes", "1" or 1.
     print: StrictBool = False
@@ -155,6 +177,8 @@ def create_app(
     option_schema = schema if schema is not None else load_schema()
     upload_limit = settings.max_upload_mb * 1024 * 1024
     runtime_warnings: list[str] = []
+    sessions = Sessions()
+    login_lock = LoginLock()
 
     async def cleanup_loop() -> None:
         while True:
@@ -194,26 +218,49 @@ def create_app(
     )
     app.state.worker = worker
 
+    def refused(request: Request) -> JSONResponse | None:
+        """The checks before any handler (D52, D55), in order; None lets the request through."""
+        path = request.url.path
+        headers = request.headers
+        if path != "/api/health" and not host_allowed(headers, settings.allowed_hosts):
+            return error(400, "host_not_allowed")
+        if not path.startswith("/api/"):
+            return None  # the web app itself holds no data
+        if request.method not in SAFE_METHODS and is_cross_origin(headers):
+            return error(403, "cross_origin")
+        if path not in _OPEN_PATHS:
+            if not settings.auth_configured:
+                return error(503, "auth_not_configured")
+            if not sessions.valid(request.cookies.get(SESSION_COOKIE), store.now()):
+                return error(401, "auth_required")
+        if request.method in ("POST", "PUT", "PATCH"):
+            limit = upload_limit + _MULTIPART_SLACK if path == "/api/jobs" else _MAX_JSON_BYTES
+            length = headers.get("content-length")
+            if length is None or not length.isdigit():
+                return error(411, "invalid_request")
+            if int(length) > limit:
+                code = "upload_too_large" if path == "/api/jobs" else "request_too_large"
+                return error(413, code)
+        return None
+
     @app.middleware("http")
     async def guard(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        if request.method == "POST" and request.url.path == "/api/jobs":
-            length = request.headers.get("content-length")
-            if length is None or not length.isdigit():
-                return error(411, "invalid_request", no_store=True)
-            if int(length) > upload_limit + _MULTIPART_SLACK:
-                return error(413, "upload_too_large", no_store=True)
-        try:
-            response = await call_next(request)
-            if request.url.path.startswith("/api/"):
-                # Answers about a job are never reused by a cache between the app and the user.
-                response.headers.setdefault("Cache-Control", "no-store")
-            return response
-        except Exception as exc:
-            # Only the type: messages may contain user file names (logs hold no personal data).
-            log.error("unhandled error: %s", type(exc).__name__)
-            return error(500, "internal_error", no_store=True)
+        response: Response | None = refused(request)
+        if response is None:
+            try:
+                response = await call_next(request)
+            except Exception as exc:
+                # Only the type: messages may contain user file names (logs hold no personal data).
+                log.error("unhandled error: %s", type(exc).__name__)
+                response = error(500, "internal_error")
+        if request.url.path.startswith("/api/"):
+            # Answers about a job are never reused by a cache between the app and the user.
+            response.headers.setdefault("Cache-Control", "no-store")
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, __: RequestValidationError) -> JSONResponse:
@@ -226,6 +273,58 @@ def create_app(
     @app.get("/api/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    def session_state(request: Request) -> dict[str, Any]:
+        if not settings.auth_configured:
+            # Only the problem codes, so the page can say which variable to set (D52).
+            problems = [w for w in settings.warnings if w.startswith("auth_")]
+            return {"state": "blocked", "problems": problems}
+        logged_in = sessions.valid(request.cookies.get(SESSION_COOKIE), store.now())
+        return {"state": "ok" if logged_in else "login"}
+
+    @app.get("/api/session")
+    async def get_session(request: Request) -> dict[str, Any]:
+        return session_state(request)
+
+    @app.post("/api/session", response_model=None)
+    async def login(request: Request, body: LoginRequest) -> dict[str, Any] | JSONResponse:
+        if settings.auth_username is None or settings.auth_password is None:
+            return error(503, "auth_not_configured")
+        now = store.now()
+        wait = login_lock.remaining(now)
+        if wait > timedelta(0):
+            seconds = max(1, math.ceil(wait.total_seconds()))
+            locked = error(429, "login_locked")
+            locked.headers["Retry-After"] = str(seconds)
+            return locked
+        if not credentials_match(
+            settings.auth_username, settings.auth_password, body.username, body.password
+        ):
+            login_lock.failed(now)
+            log.info("login failed")  # never the typed values (logs hold no personal data)
+            return error(401, "login_failed")
+        login_lock.succeeded()
+        sessions.end(request.cookies.get(SESSION_COOKIE))
+        token = sessions.create(now)
+        log.info("login succeeded")
+        response = JSONResponse({"state": "ok"})
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            max_age=int(SESSION_LIFETIME.total_seconds()),
+            path="/",
+            secure=came_over_https(request.url.scheme, request.headers),
+            httponly=True,
+            samesite="strict",
+        )
+        return response
+
+    @app.delete("/api/session")
+    async def logout(request: Request) -> JSONResponse:
+        sessions.end(request.cookies.get(SESSION_COOKIE))
+        response = JSONResponse({"state": "login"})
+        response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
+        return response
 
     @app.get("/api/config")
     async def config() -> dict[str, Any]:

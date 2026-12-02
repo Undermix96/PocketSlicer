@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from test_api import BUNDLE, IDS, Env, form, submit, wait_final
+from test_api import BUNDLE, IDS, Env, authed, form, submit, wait_final
 
 from pocketslicer import profiles as profiles_module
 from pocketslicer.api import create_app
@@ -17,7 +17,7 @@ SECRETS = ("invented-not-a-key", "invented-not-a-password", "/invented/script.sh
 
 
 def _client(e: Env) -> TestClient:
-    return TestClient(create_app(e.settings, e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, e.engine, e.printer, e.store))
 
 
 def _values(c: TestClient, **ids: str) -> dict[str, str]:

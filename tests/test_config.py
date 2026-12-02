@@ -15,7 +15,7 @@ def test_defaults_without_env() -> None:
     assert s.max_upload_mb == 100
     assert s.slice_threads is None
     assert not s.printer_configured
-    assert s.warnings == ("moonraker_url_missing",)
+    assert s.warnings == ("auth_not_configured", "moonraker_url_missing")
 
 
 def test_full_valid_env(tmp_path: Path) -> None:
@@ -28,8 +28,11 @@ def test_full_valid_env(tmp_path: Path) -> None:
             "SLICE_THREADS": "4",
             "LOG_LEVEL": "DEBUG",
             "DATA_DIR": str(tmp_path),
+            "AUTH_USERNAME": "invented-user",
+            "AUTH_PASSWORD": "invented-password-1234",
         }
     )
+    assert s.auth_configured
     assert s.moonraker_url == "http://printer.example.lan:7125"
     assert s.moonraker_api_key == "invented-key"
     assert s.moonraker_upload_path == "pocketslicer/jobs"

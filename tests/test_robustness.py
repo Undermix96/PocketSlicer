@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from test_api import STL, Env, FakeEngine, form, submit, wait_final
+from test_api import PASSWORD, STL, USERNAME, Env, FakeEngine, authed, form, submit, wait_final
 
 from pocketslicer.adapters.moonraker import Moonraker
 from pocketslicer.api import create_app
@@ -19,7 +19,7 @@ from pocketslicer.ports import SliceOutcome
 
 
 def _client(e: Env) -> TestClient:
-    return TestClient(create_app(e.settings, e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, e.engine, e.printer, e.store))
 
 
 # B1 + B3: a write error is a JSON 507, leaves no orphan job, and never logs the file name.
@@ -90,7 +90,7 @@ def test_unhandled_exception_is_json_and_logs_type_only(
         ) -> SliceOutcome:
             raise RuntimeError("secret detail /data/jobs/SecretPersonName.stl")
 
-    with TestClient(create_app(e.settings, Boom(), e.printer, e.store)) as c:
+    with authed(create_app(e.settings, Boom(), e.printer, e.store)) as c:
         with caplog.at_level(logging.INFO):
             job = wait_final(c, submit(c, ["SecretPersonName.stl"]).json()["id"])
         assert job["state"] == "error" and job["error"] == "engine_failed"
@@ -179,7 +179,7 @@ def test_queue_limit(tmp_path: Path) -> None:
             await gate.wait()
             return await super().prepare(models, output, workdir)
 
-    with TestClient(create_app(e.settings, Slow(), e.printer, e.store)) as c:
+    with authed(create_app(e.settings, Slow(), e.printer, e.store)) as c:
         assert submit(c, ["a.stl"]).status_code == 202
         assert submit(c, ["b.stl"]).status_code == 202
         r = submit(c, ["c.stl"])
@@ -204,6 +204,8 @@ async def test_queue_limit_concurrent(tmp_path: Path) -> None:
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+            login = {"username": USERNAME, "password": PASSWORD}
+            assert (await client.post("/api/session", json=login)).status_code == 200
 
             async def one(i: int) -> int:
                 files = {"files": (f"m{i}.stl", big, "application/octet-stream")}

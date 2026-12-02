@@ -11,19 +11,19 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
-from test_api import BUNDLE, IDS, Env, form, submit, wait_final, wait_ready
+from test_api import BUNDLE, IDS, Env, authed, form, submit, wait_final, wait_ready
 
 from pocketslicer.api import create_app
 from pocketslicer.domain.presets import PresetType, parse_bundle, validate_overrides
 from pocketslicer.option_schema import load_schema
 from pocketslicer.tools.option_schema_gen import strip_comments
 
-SECRET = "invented-octoprint-secret-9f3"  # noqa: S105
+SECRET = "invented-octoprint-secret-9f3"
 LEGACY = ("octoprint_apikey", "octoprint_host", "octoprint_cafile")
 
 
 def _client(e: Env) -> TestClient:
-    return TestClient(create_app(e.settings, e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, e.engine, e.printer, e.store))
 
 
 def _inject(e: Env, lines: list[str]) -> None:

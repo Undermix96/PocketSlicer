@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from test_api import BUNDLE, IDS, STL, Env, form, submit, wait_final
+from test_api import BUNDLE, IDS, STL, Env, authed, form, submit, wait_final
 
 from pocketslicer.api import create_app
 from pocketslicer.domain.presets import PresetType, preset_id
@@ -22,7 +22,7 @@ from pocketslicer.profiles import ProfileLibrary
 
 
 def _client(e: Env) -> TestClient:
-    return TestClient(create_app(e.settings, e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, e.engine, e.printer, e.store))
 
 
 def _job_dirs(e: Env) -> list[Path]:

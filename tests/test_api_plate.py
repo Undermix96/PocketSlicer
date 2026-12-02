@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from preview_codec import decode_preview
-from test_api import IDS, Env, FakeEngine, submit, wait_final, wait_ready
+from test_api import IDS, Env, FakeEngine, authed, submit, wait_final, wait_ready
 
 from pocketslicer.api import create_app
 from pocketslicer.domain.jobs import JobState, SliceError
@@ -19,7 +19,7 @@ from pocketslicer.ports import SliceOutcome
 
 
 def _client(e: Env, engine: FakeEngine | None = None) -> TestClient:
-    return TestClient(create_app(e.settings, engine or e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, engine or e.engine, e.printer, e.store))
 
 
 def _mesh_boxes(data: bytes) -> list[tuple[float, float, float, float, float, float]]:

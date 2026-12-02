@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from test_api import BUNDLE, IDS, Env, form, submit, wait_final
+from test_api import BUNDLE, IDS, Env, authed, form, submit, wait_final
 
 from pocketslicer.api import create_app
 from pocketslicer.profiles import ProfileLibrary
 
 
 def _client(e: Env) -> TestClient:
-    return TestClient(create_app(e.settings, e.engine, e.printer, e.store))
+    return authed(create_app(e.settings, e.engine, e.printer, e.store))
 
 
 def _post_raw(c: TestClient, raw: str):  # type: ignore[no-untyped-def]

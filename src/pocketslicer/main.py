@@ -40,8 +40,8 @@ def main() -> None:
     )
     # httpx logs every request URL at INFO; keep it quiet so no address detail reaches the log.
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    # The API has no authentication until P6 (D10): bind inside the container, publish the port
-    # only on a LAN or VPN.
+    # Bound inside the container; every API call needs the single user's session (D52). Over plain
+    # HTTP the session travels unencrypted: use HTTPS through a reverse proxy (D53).
     uvicorn.run(
         build(settings),
         host="0.0.0.0",  # noqa: S104
