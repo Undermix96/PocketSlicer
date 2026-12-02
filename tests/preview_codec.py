@@ -1,4 +1,4 @@
-"""Test-only decoder of the binary G-code preview (D28), mirroring frontend/viewer/ decoding."""
+"""Test-only decoder of the binary G-code preview (D28); formats.ts in the frontend mirrors it."""
 
 from __future__ import annotations
 

@@ -62,7 +62,7 @@ attaches the engine source.
 | Path | Contents |
 | --- | --- |
 | `src/pocketslicer/` | Backend (FastAPI): REST API, slicing jobs, Moonraker |
-| `frontend/` | Prototype web UI (HTML/JS, English and Italian) |
+| `frontend/` | Web app (TypeScript, Preact, Vite; English and Italian; installable PWA over HTTPS) |
 | `tests/` | Unit, API and end-to-end tests |
 | `Dockerfile`, `compose.example.yaml`, `.env.example` | App image and example deployment |
 | `engine/` | PrusaSlicer console engine image: Dockerfile, build guide, smoke test |

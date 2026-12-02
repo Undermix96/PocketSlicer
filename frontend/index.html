@@ -1,104 +1,18 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>PocketSlicer</title>
-  <link rel="stylesheet" href="styles.css">
-  <!-- three.js is vendored (D29); the viewers import it by these names, as a bundler would. -->
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
-  </script>
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <a class="skip" href="#main" data-i18n="skip_to_content"></a>
-  <header class="bar">
-    <h1>PocketSlicer</h1>
-    <p class="note" data-i18n="lan_only_notice"></p>
-  </header>
-
-  <main id="main">
-    <div id="warnings" class="panel warn" role="status" hidden></div>
-
-    <form id="job-form" class="panel" novalidate>
-      <h2 data-i18n="new_job"></h2>
-      <fieldset class="group">
-        <legend data-i18n="presets_title"></legend>
-        <p id="presets-help" class="help" data-i18n="presets_help"></p>
-        <div class="field">
-          <label for="preset-printer" data-i18n="preset_printer"></label>
-          <select id="preset-printer" name="printer" required aria-describedby="presets-help"></select>
-        </div>
-        <div class="field">
-          <label for="preset-filament" data-i18n="preset_filament"></label>
-          <select id="preset-filament" name="filament" required aria-describedby="presets-help"></select>
-        </div>
-        <div class="field">
-          <label for="preset-print" data-i18n="preset_print"></label>
-          <select id="preset-print" name="print" required aria-describedby="presets-help"></select>
-        </div>
-      </fieldset>
-      <fieldset id="params" class="group" disabled>
-        <legend data-i18n="params_title"></legend>
-        <p id="params-help" class="help" data-i18n="params_help"></p>
-        <div id="param-fields" class="param-grid"></div>
-        <p id="params-state" class="help" role="status" aria-live="polite"></p>
-        <button id="params-reset" type="button" data-i18n="params_reset"></button>
-      </fieldset>
-      <div class="field">
-        <label for="files" data-i18n="files_label"></label>
-        <input id="files" name="files" type="file" accept=".stl,.3mf" multiple required
-               aria-describedby="files-help">
-        <p id="files-help" class="help"></p>
-      </div>
-      <button id="slice" type="submit" class="primary" data-i18n="prepare_button"></button>
-      <p id="form-error" class="error" role="alert" hidden></p>
-    </form>
-
-    <section id="job" class="panel" aria-labelledby="job-title" hidden>
-      <h2 id="job-title" data-i18n="job_title"></h2>
-      <p id="job-state" class="state" role="status" aria-live="polite"></p>
-      <p id="job-detail" class="help" hidden></p>
-      <p id="viewer-unavailable" class="help" data-i18n="viewer_unavailable" hidden></p>
-      <div id="plate-block" hidden>
-        <h3 data-i18n="plate_title"></h3>
-        <div id="plate-view" class="viewer"></div>
-        <p id="plate-help" class="help" data-i18n="viewer_help"></p>
-        <button id="slice-plate" type="button" class="primary" data-i18n="slice_button" disabled></button>
-      </div>
-      <dl id="stats" class="stats" hidden>
-        <dt data-i18n="stat_time"></dt><dd id="stat-time"></dd>
-        <dt data-i18n="stat_filament_g"></dt><dd id="stat-g"></dd>
-        <dt data-i18n="stat_filament_m"></dt><dd id="stat-m"></dd>
-      </dl>
-      <div id="gcode-block" hidden>
-        <h3 data-i18n="gcode_title"></h3>
-        <div id="gcode-view" class="viewer"></div>
-        <div class="layer-control">
-          <button id="layer-down" type="button" data-i18n-label="layer_down">−</button>
-          <input id="layer" type="range" min="1" max="1" step="1" value="1" data-i18n-label="layer_slider" aria-describedby="layer-label">
-          <button id="layer-up" type="button" data-i18n-label="layer_up">+</button>
-        </div>
-        <p id="layer-label" role="status" aria-live="polite"></p>
-        <ul id="legend" class="legend" data-i18n-label="legend_title"></ul>
-      </div>
-      <div id="actions" class="actions" hidden>
-        <a id="download" class="button" href="#" download data-i18n="download_gcode"></a>
-        <button id="upload" type="button" data-i18n="upload_button"></button>
-        <button id="upload-print" type="button" class="primary" data-i18n="upload_print_button"></button>
-      </div>
-      <p id="send-state" role="status" aria-live="polite"></p>
-    </section>
-  </main>
-
-  <footer class="bar">
-    <p>
-      <span data-i18n="footer_engine"></span>
-      <a id="source-link" href="https://github.com/Undermix96/PocketSlicer" rel="noopener" data-i18n="source_link"></a>
-      <span id="version"></span>
-    </p>
-  </footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0e0f11" />
+    <title>PocketSlicer</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="PocketSlicer" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
 </html>

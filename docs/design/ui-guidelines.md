@@ -132,7 +132,7 @@ decision to add the feature behind it.
   preview's statistics (09) are illustrations; the backend may not provide them.
 - The state screens (29–31) and the preview (09) predate the settings redesign: keep their state
   content, take headers, tiles, wording ("Advanced" link, "Process") and counts from screens 01–28.
-- The preview mockup is a single-accent sketch. The real viewers (P5, `frontend/viewer/`) colour
+- The preview mockup is a single-accent sketch. The real viewers (P5, `frontend/src/viewer/`) colour
   G-code by feature type; those data colours are not a second UI accent.
 - The plate drawing is a placeholder for the real three.js plate viewer.
 - The mockups draw every Simple setting and two Advanced pages (Infill, Support material). The other

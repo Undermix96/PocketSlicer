@@ -12,7 +12,7 @@ from pocketslicer.domain.presets import DENIED_KEYS, FIXED_VALUES, is_denied
 from pocketslicer.tools import settings_catalog_gen as gen
 
 ROOT = Path(__file__).resolve().parent.parent
-GENERATED = ROOT / "web" / "src" / "generated"
+GENERATED = ROOT / "frontend" / "src" / "generated"
 
 
 def load(path: Path) -> Any:

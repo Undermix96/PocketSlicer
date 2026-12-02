@@ -1,4 +1,4 @@
-"""Verifier tests: JS viewer decoders (formats.js) against the Python encoders."""
+"""Verifier tests: the TypeScript viewer decoders (run by Node) against the Python encoders."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from pocketslicer.domain.gcode_preview import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-FORMATS = (ROOT / "frontend" / "viewer" / "formats.js").as_uri()
+FORMATS = (ROOT / "frontend" / "src" / "viewer" / "formats.ts").as_uri()
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node missing")
 
 SCRIPT = f"""
@@ -183,13 +183,3 @@ def test_mesh_index_out_of_range_is_rejected() -> None:
         + array("I", [0, 1, 99]).tobytes()
     )
     assert run("mesh", data)["ok"] is False
-
-
-def test_app_js_does_not_call_methods_on_viewers_false() -> None:
-    # `viewers` is null (not loaded) or false (no WebGL / no module support). `false?.x()` throws
-    # "is not a function": after one job without WebGL, a new upload or a settings change dies
-    # silently before polling (repro with a browser without WebGL: PUT /config then no poll).
-    # Fixed by keeping `viewers` null when unavailable; both guarantees are checked.
-    source = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
-    assert "viewers = false" not in source, "an unavailable viewer module must stay null"
-    assert "viewers?." not in source, "optional chaining does not guard against `false`"

@@ -6,9 +6,9 @@
 !LICENSE
 !src/
 !frontend/
-!web/
-web/node_modules
-web/dist
+!docs/design/prusaslicer-parameters.csv
+frontend/node_modules
+frontend/dist
 !tests/
 !engine/test/fixtures/
 **/__pycache__

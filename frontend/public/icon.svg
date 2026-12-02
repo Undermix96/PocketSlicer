@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>PocketSlicer</title>
+  <!-- PocketSlicer icon: a part cut into layers (D11: no Prusa branding). -->
+  <rect width="512" height="512" rx="112" fill="#0e0f11"/>
+  <g fill="#ffc53d">
+    <path d="M256 96 400 168 256 240 112 168Z"/>
+    <path d="M112 222 256 294 400 222v40L256 334 112 262Z"/>
+    <path d="M112 316 256 388 400 316v40L256 428 112 356Z"/>
+  </g>
+</svg>

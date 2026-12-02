@@ -355,7 +355,7 @@ Alternatives rejected:
 - three.js 3MFLoader for the plate: parses the 3MF XML in the browser (research log 2026-12-01 §1).
 - JSON: several times larger than the binary.
 
-## D29 — three.js vendored and loaded through an import map, no build step (2026-12-01)
+## D29 — three.js vendored and loaded through an import map, no build step (2026-12-01) — superseded by D43
 
 Decision: The frontend stays without a build step. three.js r187 (MIT) is vendored in
 `frontend/vendor/three/`: `three.module.js`, `three.core.js`, `OrbitControls.js` and the license,

@@ -25,7 +25,7 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 - PrusaSlicer stays pinned to `version_2.9.7` until the owner decides an upgrade (D3).
 - Engine test builds are run by the owner on the Debian server. Claude never compiles PrusaSlicer on the test VM: build `app` test images `FROM` the loaded engine image (D5, D6).
 - Public images come only from the manually triggered GitHub Actions workflow (D7), for amd64 + arm64 (D9), tagged `YYYY.MM.DD-b<n>` with a global, never-resetting build counter (D13).
-- No auth until P6: LAN/VPN only (D10). Do not present the app as safe to expose.
+- No auth yet: LAN/VPN only (D10, D42). Do not present the app as safe to expose.
 - Independent verifications (owner's global rule) run in a fresh sub-agent with model Sonnet 5.5 and medium effort; tell it the D32 threat model.
 - Threat model until publication (D32): fix bugs a good-faith LAN user can hit; record security issues that need online exposure or a malicious actor in the gitignored `private/security-backlog.md`, never in the repo, and fix them before publication.
 - Example profiles and models are invented and marked as such. The owner's real profiles go in the gitignored `private/` folder.
@@ -34,6 +34,7 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 
 - One-time per clone: `pre-commit install` (gitleaks on staged changes, needs Docker; D14).
 - Python checks, as CI runs them: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run mypy`, `uv run pytest -q`.
+- Web app (`frontend/`, Node 26), as CI runs it: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Settings catalogue and labels (generated, D46): `uv run python -m pocketslicer.tools.settings_catalog_gen PrintConfig.cpp PrusaSlicer_it.po` (sources fetched as the generator's docstring says).
 - Lint, exactly as CI runs it (from the main checkout, not a worktree): `bash scripts/lint.sh`. From PowerShell use Git Bash, not WSL: `& "C:\Program Files\Git\bin\bash.exe" scripts/lint.sh`.
 - Engine build (owner, Debian server) and transfer to the test VM: [`engine/README.md`](engine/README.md).
 - Engine smoke test on the test VM (PowerShell from the repo root, after `docker load`), in [`engine/test/README.md`](engine/test/README.md):

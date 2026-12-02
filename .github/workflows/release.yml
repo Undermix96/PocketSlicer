@@ -169,6 +169,11 @@ jobs:
       - name: Install uv (runs the end-to-end script)
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
+      - name: Set up Node (axe-core for the browser checks)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.14.0
+
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
@@ -196,6 +201,8 @@ jobs:
           uv sync --frozen
           docker compose -f tests/e2e/compose.e2e.yaml up -d --wait
           uv run python tests/e2e/run_e2e.py
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+          docker compose -f tests/e2e/compose.e2e.yaml --profile ui run --rm ui
           docker compose -f tests/e2e/compose.e2e.yaml down -v
 
       - name: Push the app image for this architecture (only after every test passed)

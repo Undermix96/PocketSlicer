@@ -58,20 +58,26 @@ services:
       interval: 5s
       retries: 10
 
-  screens:
-    profiles: ["screens"]
+  # The web app in a real browser (ui_flows.py): flows, axe-core, targets, screenshots.
+  ui:
+    profiles: ["ui"]
     image: mcr.microsoft.com/playwright/python:v1.65.2-noble@sha256:38dd67fc654b56b3cba611e4c8eb71cd33750e1cd29eea2a5dc00b484817a75f
     working_dir: /e2e
     # The image ships browsers, not the Python package: install the matching version first.
-    command: ["sh", "-c", "pip install -q --disable-pip-version-check playwright==1.65.2 && python screenshots.py"]
+    command: ["sh", "-c", "pip install -q --disable-pip-version-check playwright==1.65.2 && python ui_flows.py"]
     environment:
       APP_URL: http://pocketslicer:8080
-      PYTHONPATH: /codec
+      NOPRINTER_URL: http://app-noprinter:8080
+      MOONRAKER_URL: http://moonraker:7125
     volumes:
       - ./:/e2e
-      # The test decoder, outside /e2e (a file mounted inside a bind mount creates a host stub).
-      - ../preview_codec.py:/codec/preview_codec.py:ro
+      # axe-core from the web app's lockfile (run `npm ci` in frontend/ first).
+      - ../../frontend/node_modules/axe-core:/axe:ro
       - ../../engine/test/fixtures:/fixtures:ro
+    depends_on:
+      - pocketslicer
+      - app-noprinter
+      - moonraker
 
 volumes:
   app-data:

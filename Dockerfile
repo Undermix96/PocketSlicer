@@ -1,4 +1,4 @@
-# PocketSlicer app image: FastAPI backend + static frontend on top of the engine image (D5).
+# PocketSlicer app image: FastAPI backend + the built web app (frontend/) on top of the engine image (D5).
 # Python 3.15 is installed with uv from the lockfile (D17). Configuration comes only from the
 # environment at container creation (D16): see .env.example and compose.example.yaml.
 # No authentication until P6 (D10): publish the port only on a LAN or behind a VPN.
@@ -15,9 +15,9 @@ ARG ENGINE_IMAGE=pocketslicer-engine:2.9.7-test
 # The web app (D43): Node only here, the image ships the static build.
 FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS web
 WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY web ./
+COPY frontend ./
 RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
@@ -42,12 +42,14 @@ RUN uv python install \
 COPY README.md LICENSE ./
 COPY src ./src
 RUN uv sync --frozen --no-dev
-COPY frontend ./frontend
-COPY --from=web /web/dist ./web
+COPY --from=web /web/dist ./frontend
 
 FROM base AS test
 RUN uv sync --frozen
 COPY tests ./tests
+# The texts, the generated catalogue and the decoders are checked by the Python tests.
+COPY frontend/src ./frontend/src
+COPY docs/design/prusaslicer-parameters.csv ./docs/design/prusaslicer-parameters.csv
 COPY engine/test/fixtures ./engine/test/fixtures
 ENV POCKETSLICER_REAL_ENGINE=1
 USER 10001:10001

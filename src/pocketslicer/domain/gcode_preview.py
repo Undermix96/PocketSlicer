@@ -3,7 +3,7 @@
 The phone downloads this instead of the G-code and parses no text. Measured comments of
 PrusaSlicer 2.9.7: docs/ENGINE.md §3.7.
 
-Format, version 1, little-endian (the frontend decoder in `frontend/viewer/` mirrors it):
+Format, version 1, little-endian (`frontend/src/viewer/formats.ts` mirrors it):
 
     header  magic b"PSGP", u16 version, f32 origin_x, f32 origin_y, f32 step (mm per unit),
             f32 min_x, f32 min_y, f32 max_x, f32 max_y (extrusion bounds, mm; zeros if none),

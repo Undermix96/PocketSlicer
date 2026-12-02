@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import Scope
 
 from pocketslicer import SOURCE_URL, __version__
 from pocketslicer.config import Settings
@@ -60,6 +61,22 @@ _STATUS_CODES = {
     411: "invalid_request",
     413: "upload_too_large",
 }
+
+
+class FrontendFiles(StaticFiles):
+    """The built web app. Files under `assets/` carry a hash in their name and never change;
+    everything else is checked on each use, so a new release is picked up at once (D45)."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            hashed = path.replace("\\", "/").startswith("assets/")
+            response.headers["cache-control"] = (
+                "public, max-age=31536000, immutable" if hashed else "no-cache"
+            )
+            if path.endswith(".webmanifest"):
+                response.headers["content-type"] = "application/manifest+json"
+        return response
 
 
 def error(status: int, code: str, parameter: str | None = None) -> JSONResponse:
@@ -484,5 +501,5 @@ def create_app(
         return error(404, "not_found")
 
     if frontend_dir is not None and frontend_dir.is_dir():
-        app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+        app.mount("/", FrontendFiles(directory=frontend_dir, html=True), name="frontend")
     return app
