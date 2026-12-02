@@ -47,7 +47,7 @@ from pocketslicer.domain.presets import (
     validate_overrides,
 )
 from pocketslicer.option_schema import load_schema
-from pocketslicer.plates import ensure_mesh, ensure_preview
+from pocketslicer.plates import ensure_mesh, ensure_preview, upload_within_limits
 from pocketslicer.ports import PrinterHost, SendError, SlicerEngine
 from pocketslicer.profiles import ProfileLibrary, ProfileScan
 from pocketslicer.security import (
@@ -176,14 +176,23 @@ def create_app(
     library = ProfileLibrary(settings.profiles_dir)
     option_schema = schema if schema is not None else load_schema()
     upload_limit = settings.max_upload_mb * 1024 * 1024
+    data_limit = settings.max_data_mb * 1024 * 1024
     runtime_warnings: list[str] = []
     sessions = Sessions()
     login_lock = LoginLock()
+
+    async def storage_full() -> bool:
+        """The job data is at MAX_DATA_MB (D55): new uploads and slices wait for retention."""
+        try:
+            return await asyncio.to_thread(store.usage_bytes) >= data_limit
+        except OSError:
+            return False  # a failed count must not block the app; writes report their own errors
 
     async def cleanup_loop() -> None:
         while True:
             try:
                 store.cleanup(settings.retention_hours)
+                store.sweep_stale_views()
             except OSError as exc:
                 log.error("retention cleanup failed: %s", type(exc).__name__)
             await asyncio.sleep(CLEANUP_INTERVAL_S)
@@ -427,6 +436,8 @@ def create_app(
             return error(400, "too_many_files")
         if worker.pending >= settings.max_queued_jobs:
             return error(429, "queue_full")
+        if await storage_full():
+            return error(507, "storage_full")
         try:
             model_names = unique_model_names(f.filename or "" for f in uploads)
         except ValueError:
@@ -458,6 +469,14 @@ def create_app(
         except OSError as exc:
             log.error("cannot store upload: %s", type(exc).__name__)
             failure = error(507, "storage_error")
+        if failure is None:
+            for name in model_names:
+                path = store.models_dir(job.id) / name
+                if name.lower().endswith(".3mf") and not await asyncio.to_thread(
+                    upload_within_limits, path
+                ):
+                    failure = error(400, "model_too_complex")
+                    break
         if failure is None and worker.pending >= settings.max_queued_jobs:
             # Checked again after the upload: concurrent requests may have filled the queue
             # meanwhile. No await between this check and submit(), so it cannot be overtaken.
@@ -524,6 +543,10 @@ def create_app(
         if job is None:
             return error(404, "job_not_found")
         if not job.sliceable:
+            return error(409, "job_not_ready")
+        if await storage_full():
+            return error(507, "storage_full")
+        if store.get(job_id) is not job or not job.sliceable:  # changed while the disk was read
             return error(409, "job_not_ready")
         if worker.pending >= settings.max_queued_jobs:
             return error(429, "queue_full")

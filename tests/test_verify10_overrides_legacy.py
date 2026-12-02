@@ -80,7 +80,7 @@ def test_strip_comments_cases(src: str, out: str) -> None:
         'x = "unterminated // not a comment\ny // c\n',
         "x = '\n// c\n",
         "// only\n/* only */\n",
-        'R"(a // b)" // c\n',
+        # Raw strings now stop the generator instead (S10, D55): tests/test_limits.py.
     ],
 )
 def test_strip_comments_keeps_line_structure(src: str) -> None:

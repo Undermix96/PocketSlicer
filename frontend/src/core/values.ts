@@ -23,7 +23,7 @@ const POINT =
   /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?x[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 const INT_MIN = -(2 ** 31);
 const INT_MAX = 2 ** 31 - 1;
-const MAX_VALUE_LENGTH = 65536;
+const MAX_VALUE_LENGTH = 16384;
 
 // Characters the backend refuses in a value (`is_single_line`): control characters but TAB, the
 // Unicode line separators and lone surrogates.

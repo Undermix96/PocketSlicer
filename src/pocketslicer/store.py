@@ -145,6 +145,35 @@ class JobStore:
         job.overrides = overrides
         job.plate_settings = dict(plate_settings)
 
+    def usage_bytes(self) -> int:
+        """Bytes of all job folders, for the MAX_DATA_MB cap (D55)."""
+        total = 0
+        for path in self._root.rglob("*"):
+            with contextlib.suppress(OSError):
+                if path.is_file() and not path.is_symlink():
+                    total += path.stat().st_size
+        return total
+
+    def sweep_stale_views(self) -> int:
+        """Removes cached viewer files of older generations of idle jobs (S8, D55).
+
+        `update_config` removes them too, but a request that was still building one can leave it
+        behind. The current generation's files are kept. Returns how many were removed.
+        """
+        removed = 0
+        for job in list(self._jobs.values()):
+            if job.is_busy:
+                continue
+            keep = {self.mesh(job.id).name, self.preview(job.id).name}
+            for pattern in ("plate-*.mesh", "preview-*.bin"):
+                for path in self.folder(job.id).glob(pattern):
+                    if path.name in keep:
+                        continue
+                    with contextlib.suppress(OSError):
+                        path.unlink()
+                        removed += 1
+        return removed
+
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)
 

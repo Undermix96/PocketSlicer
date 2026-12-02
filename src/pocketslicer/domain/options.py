@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 # Longest accepted override value. Custom G-code fields are the longest real values.
-MAX_VALUE_LENGTH = 65536
+MAX_VALUE_LENGTH = 16384  # D55 (was 65536)
 
 # Do not break: ASCII digits only. Python's float() reads Unicode digits ("٢٠٠"), which the
 # engine reads as 0 (heater off, found by the independent review 2026-11-30).

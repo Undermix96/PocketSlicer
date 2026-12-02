@@ -22,8 +22,11 @@ from pocketslicer.domain.plate import (
 )
 
 MODEL_PART = "3D/3dmodel.model"
-# A 3MF model part larger than this is refused (a 480k-triangle part is about 39 MB).
-MAX_MODEL_PART_BYTES = 1 << 30
+# A 3MF model part larger than this is refused (a 480k-triangle part is about 39 MB). D55.
+MAX_MODEL_PART_BYTES = 512 << 20
+# An uploaded 3MF is refused before the engine opens it above these (zip bombs, S7, D55).
+MAX_UPLOAD_3MF_ENTRIES = 10_000
+MAX_UPLOAD_3MF_BYTES = 512 << 20
 
 
 def _tmp(path: Path) -> Path:
@@ -49,6 +52,22 @@ def _read_model_part(model_3mf: Path) -> bytes:
             return archive.read(info)
     except (KeyError, zipfile.BadZipFile) as exc:
         raise PlateRejectedError(PlateError.MODEL_INVALID) from exc
+
+
+def upload_within_limits(path: Path) -> bool:
+    """False for an uploaded 3MF with too many entries or too much data once unpacked (D55).
+
+    Only the archive directory is read. A file that is not a readable zip passes: the engine
+    reports it as an invalid model with its own reason.
+    """
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = archive.infolist()
+    except zipfile.BadZipFile, OSError, ValueError:
+        return True
+    if len(entries) > MAX_UPLOAD_3MF_ENTRIES:
+        return False
+    return sum(info.file_size for info in entries) <= MAX_UPLOAD_3MF_BYTES
 
 
 def build_plate(

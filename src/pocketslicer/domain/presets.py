@@ -45,7 +45,7 @@ REWRITTEN_VALUES = frozenset(
     {("perimeter_acceleration", "25"), ("infill_acceleration", "50"), ("skirt_height", "-1")}
 )
 
-MAX_OVERRIDES = 1000
+MAX_OVERRIDES = 500  # D55 (was 1000)
 
 _SECTION = re.compile(r"\[(?P<type>[a-z_]+):(?P<name>.+)\]")
 _KEY = re.compile(r"[a-z0-9_]+", re.ASCII)

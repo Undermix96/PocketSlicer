@@ -101,6 +101,18 @@ class Option:
         return out
 
 
+def _raw_string_starts(source: str, quote_at: int) -> bool:
+    """True when the quote at quote_at opens a raw string: R", u8R", uR", UR" or LR"."""
+    if quote_at == 0 or source[quote_at - 1] != "R":
+        return False
+    k = quote_at - 2
+    for prefix in ("u8", "u", "U", "L"):
+        if source[max(0, k - len(prefix) + 1) : k + 1] == prefix:
+            k -= len(prefix)
+            break
+    return k < 0 or not (source[k].isalnum() or source[k] == "_")
+
+
 def strip_comments(source: str) -> str:
     """C++ source without `//` and `/* */` comments; string and char literals are kept.
 
@@ -112,6 +124,10 @@ def strip_comments(source: str) -> str:
     i, n = 0, len(source)
     while i < n:
         c = source[i]
+        if c == '"' and _raw_string_starts(source, i):
+            # R"(...)" may hold quotes, parentheses and "//": reading it as a normal literal
+            # could hide or invent options. None in 2.9.7; fail loudly if one appears (S10).
+            raise SchemaError("C++ raw string literals are not supported")
         if c in "\"'":
             j = i + 1
             while j < n and source[j] != c and source[j] != "\n":

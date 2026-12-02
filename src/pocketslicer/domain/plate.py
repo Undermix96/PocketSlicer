@@ -29,6 +29,7 @@ from array import array
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from xml.parsers import expat
 
 MESH_MAGIC = b"PSPM"
 MESH_VERSION = 1
@@ -47,7 +48,9 @@ DEFAULT_SPACING_MM = 6.0
 _MAX_COMPONENT_DEPTH = 8
 _EPS = 1e-6
 _NS = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
-_ITEM = re.compile(rb"<item\b[^>]*>")
+# A whole start tag from its "<": quoted values may hold ">" (S9, D55).
+_START_TAG = re.compile(rb"""<[^\s/>]+(?:[^>"']|"[^"]*"|'[^']*')*>""")
+_CORE_ITEM = _NS[1:-1] + " item"
 # One attribute of a tag, read in sequence so text inside a quoted value is never taken for
 # another attribute (independent review): whitespace, name, "=", quoted value.
 _ATTRIBUTE = re.compile(rb"""(\s+)([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*')""")
@@ -456,6 +459,34 @@ def _attribute_value(raw_quoted: bytes) -> str:
     return html.unescape(raw_quoted[1:-1].decode("utf-8", errors="replace"))
 
 
+def _item_tag_spans(xml: bytes) -> list[tuple[int, int]]:
+    """Byte spans of the start tags of core-namespace `<item>` elements, as `parse_model` reads
+    them: found by a real XML parser, so text in comments, CDATA or attribute values is never
+    taken for a tag (S9, D55). A document type declaration is refused. Raises ValueError.
+    """
+    parser = expat.ParserCreate(namespace_separator=" ")
+    spans: list[tuple[int, int]] = []
+
+    def start(name: str, _: object) -> None:
+        if name != _CORE_ITEM:
+            return
+        match = _START_TAG.match(xml, parser.CurrentByteIndex)
+        if match is None:
+            raise ValueError("unreadable item tag")
+        spans.append(match.span())
+
+    def doctype(*_: object) -> None:
+        raise ValueError("document type declarations are not accepted")
+
+    parser.StartElementHandler = start
+    parser.StartDoctypeDeclHandler = doctype
+    try:
+        parser.Parse(xml, True)
+    except expat.ExpatError as exc:
+        raise ValueError("model part is not well-formed XML") from exc
+    return spans
+
+
 def with_transforms(xml: bytes, transforms: Sequence[Matrix]) -> bytes:
     """The model part with the printable `<item>` transforms replaced, in document order.
 
@@ -465,9 +496,8 @@ def with_transforms(xml: bytes, transforms: Sequence[Matrix]) -> bytes:
     replacements = iter(transforms)
     used = 0
 
-    def replace(match: re.Match[bytes]) -> bytes:
+    def replace(tag: bytes) -> bytes:
         nonlocal used
-        tag = match.group()
         attributes = _item_attributes(tag)
         if attributes is None:
             raise ValueError("unreadable item tag")
@@ -491,7 +521,14 @@ def with_transforms(xml: bytes, transforms: Sequence[Matrix]) -> bytes:
         closing = b"/>" if tag.endswith(b"/>") else b">"
         return b"<item" + b"".join(rebuilt) + closing
 
-    result = _ITEM.sub(replace, xml)
+    out = bytearray()
+    pos = 0
+    for start, end in _item_tag_spans(xml):
+        out += xml[pos:start]
+        out += replace(xml[start:end])
+        pos = end
+    out += xml[pos:]
+    result = bytes(out)
     if used != len(transforms):
         raise ValueError("more transforms than items")
     return result
