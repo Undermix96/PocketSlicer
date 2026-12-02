@@ -2,18 +2,34 @@
 // The language follows the browser; English is the default.
 import { signal } from "@preact/signals";
 import settingsEn from "../generated/settings.en.json" with { type: "json" };
-import settingsIt from "../generated/settings.it.json" with { type: "json" };
 import en from "./en.json" with { type: "json" };
-import it from "./it.json" with { type: "json" };
 
 export type Lang = "en" | "it";
 
+// English is always there (the fallback); Italian is its own chunk, fetched only when the
+// browser asks for it, so an English user does not download it.
 const TEXTS: Record<Lang, Record<string, string>> = {
   en: { ...settingsEn, ...en },
-  it: { ...settingsIt, ...it },
+  it: {},
 };
 
 export const lang = signal<Lang>("en");
+
+/** Switches the language, fetching its texts first. English stays when they cannot be fetched. */
+export async function setLanguage(next: Lang): Promise<void> {
+  if (next === "it" && Object.keys(TEXTS.it).length === 0) {
+    try {
+      const [settings, texts] = await Promise.all([
+        import("../generated/settings.it.json"),
+        import("./it.json"),
+      ]);
+      TEXTS.it = { ...settings.default, ...texts.default };
+    } catch {
+      return;
+    }
+  }
+  lang.value = next;
+}
 
 export function pickLanguage(languages: readonly string[]): Lang {
   for (const l of languages) {

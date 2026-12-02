@@ -11,27 +11,31 @@ import "./ui/base.css";
 import "./ui/app.css";
 import { createApi } from "./core/api.ts";
 import { JobController } from "./core/job.ts";
-import { lang, pickLanguage } from "./i18n/index.ts";
+import { lang, pickLanguage, setLanguage } from "./i18n/index.ts";
 import { App } from "./ui/app.tsx";
 import { watchLayout } from "./ui/context.ts";
 import { Store, screenFromHash } from "./ui/store.ts";
 
-lang.value = pickLanguage(navigator.languages ?? [navigator.language]);
-document.documentElement.lang = lang.value;
-watchLayout();
+async function start(): Promise<void> {
+  await setLanguage(pickLanguage(navigator.languages ?? [navigator.language]));
+  document.documentElement.lang = lang.value;
+  watchLayout();
 
-let storage: Storage | null = null;
-try {
-  storage = window.localStorage;
-} catch {
-  // Storage blocked by the browser: no resume after a reload (D48).
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    // Storage blocked by the browser: no resume after a reload (D48).
+  }
+  const api = createApi();
+  const store = new Store(api, new JobController(api, storage));
+  store.screen.value = screenFromHash(location.hash);
+  store.watch();
+  render(<App store={store} />, document.getElementById("app")!);
+  void store.init();
 }
-const api = createApi();
-const store = new Store(api, new JobController(api, storage));
-store.screen.value = screenFromHash(location.hash);
-store.watch();
-render(<App store={store} />, document.getElementById("app")!);
-void store.init();
+
+void start();
 
 // The installable app needs a secure context (HTTPS); over plain HTTP on the LAN this is a
 // normal web page (D45).

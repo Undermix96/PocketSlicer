@@ -81,7 +81,7 @@ export function LoadState() {
       <Icon name="warning" />
       <div>
         <p>{error === "no_presets" ? t("no_presets") : code("error", error)}</p>
-        <button type="button" class="button" onClick={() => void store.init()}>
+        <button type="button" class="button" onClick={() => void store.retry()}>
           {t("retry")}
         </button>
       </div>

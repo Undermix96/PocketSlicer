@@ -223,6 +223,31 @@ describe("settings changes (D27)", () => {
     expect(f.calls).not.toContain("slice");
   });
 
+  test("a slice that was waiting is cancelled when the user changes their mind", async () => {
+    const f = await uploaded();
+    f.controller.setSettings(settings({ perimeters: "4" }));
+    const tap = f.controller.slice();
+    // An invalid value, an open confirmation or other presets: the store cancels the slice.
+    f.controller.cancelPendingSlice();
+    await tap;
+    await f.flush();
+    expect(f.calls).toEqual(['configure {"perimeters":"4"}', "poll"]);
+  });
+
+  test("a poll that finds nothing new does not touch the status", async () => {
+    const f = await uploaded();
+    await f.controller.slice();
+    f.serve(view("slicing"));
+    await f.tick();
+    const before = f.controller.status.value;
+    await f.tick();
+    await f.tick();
+    expect(f.controller.status.value).toBe(before);
+    f.serve(view("done"));
+    await f.tick();
+    expect(f.controller.status.value).not.toBe(before);
+  });
+
   test("changes during a slice are sent when it ends", async () => {
     const f = await uploaded();
     await f.controller.slice();

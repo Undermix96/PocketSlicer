@@ -257,12 +257,21 @@ export class JobController {
     if (job.state === "queued" || job.state === "slicing" || (job.state === "done" && changed)) {
       if (this.status.value.error) this.patch({ error: null });
     }
-    this.patch({
+    const next = {
       job,
       working: busy,
       revision: this.status.value.revision + (finished ? 1 : 0),
       arrangement: this.status.value.arrangement + (arranged ? 1 : 0),
-    });
+    };
+    // A poll that finds nothing new changes nothing: the screens are not redrawn every second.
+    const current = this.status.value;
+    const same =
+      previous !== null &&
+      next.working === current.working &&
+      next.revision === current.revision &&
+      next.arrangement === current.arrangement &&
+      JSON.stringify(previous) === JSON.stringify(job);
+    if (!same) this.patch(next);
     if (busy) {
       this.pollTimer = this.timers.set(() => void this.poll(job.id, epoch), POLL_MS);
       return;
@@ -343,6 +352,11 @@ export class JobController {
       send: { status: "idle" },
     });
     await this.poll(job.id, epoch);
+  }
+
+  /** The user changed their mind (an invalid value, a dialog, other presets): no automatic slice. */
+  cancelPendingSlice(): void {
+    this.sliceWhenReady = false;
   }
 
   /** True when "Slice" can be tapped. */

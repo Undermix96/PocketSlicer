@@ -1,8 +1,10 @@
 // Locale-aware numbers, durations and sizes (D18). Null values give null: the UI shows its
 // "not available" text.
 
+// Decimals are always written with a dot (D50); only the words (h, min) follow the language.
 function unit(lang: string, value: number, name: string, digits = 0): string {
-  return new Intl.NumberFormat(lang, {
+  return new Intl.NumberFormat(digits > 0 ? "en-US" : lang, {
+    useGrouping: false,
     style: "unit",
     unit: name,
     unitDisplay: "short",

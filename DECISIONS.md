@@ -675,3 +675,21 @@ Why: Owner's choice on 2026-12-01.
 Alternatives rejected:
 
 - Build the mockup controls that need new API endpoints: not wanted now.
+
+## D50 — Numbers use a dot in every language (2026-12-02)
+
+Decision: Every number the app shows is written with a dot as decimal separator and no thousands
+separator, in English and Italian: the fields, the quick-setting tiles, dialogs, the changes list
+and the estimates (`0.2 mm`, `38.3 g`, `20%`). Only the words (units such as h and min, texts)
+follow the language. A percent sign follows the number without a space. Italian text is a lazily
+loaded chunk: an English user does not download it.
+
+Why: Owner's choice on 2026-12-02, after a review found `0.2` in fields next to `0,20 mm` in
+tiles. The dot is what the `.ini` and the fields hold, so what is shown is what is stored, and
+there is no `1,000` ambiguity (D47).
+
+Alternatives rejected:
+
+- Comma in the fields too: needs a stricter parser and brings back the `1,000` ambiguity.
+- Keep fields and display texts apart: the inconsistency the owner reported.
+

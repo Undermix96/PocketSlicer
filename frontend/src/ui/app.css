@@ -507,15 +507,25 @@ dd {
 .settings-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--gap);
 }
 .settings-head h1 {
-  flex: 1;
+  /* The title keeps its width; the search field is what gives way. */
+  flex: 1 0 auto;
   font-size: 24px;
+  white-space: nowrap;
 }
 .settings-head .search {
-  width: 280px;
+  flex: 0 1 280px;
+  min-width: 120px;
+}
+.settings-head .button {
+  flex: none;
+  white-space: nowrap;
+}
+.fix-errors {
+  align-items: flex-start;
+  font-size: 13px;
 }
 .settings-list {
   flex: 1;
@@ -769,6 +779,9 @@ dd {
   .top .segmented button {
     padding: 0 10px;
   }
+  .bottom-bar .fix-errors {
+    width: 100%;
+  }
   .settings-tools {
     flex: none;
     display: flex;
@@ -862,5 +875,21 @@ dd {
   }
   .modal .button {
     border-radius: var(--radius-pill);
+  }
+}
+
+/* The narrowest phones: the title of the settings page must stay whole. */
+@media (max-width: 400px) {
+  .top {
+    gap: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .top .segmented button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .settings .top h1 {
+    font-size: 15px;
   }
 }

@@ -51,6 +51,17 @@ function TextControl(props: TextProps) {
       setText(value);
     }
   }, [value]);
+  // A field that disappears while it has typed text (the browser's or Android's back button) has
+  // had no "change" event: the text is reported then, so it is not lost.
+  const latest = useRef({ text, value, onCommit, committed: value });
+  latest.current = { text, value, onCommit, committed: latest.current.committed };
+  useEffect(
+    () => () => {
+      const { text: typed, value: shown, onCommit: report, committed } = latest.current;
+      if (typed !== shown && typed !== committed) report(typed);
+    },
+    [],
+  );
   const common = {
     id: props.id,
     value: text,
@@ -60,7 +71,11 @@ function TextControl(props: TextProps) {
     autocomplete: "off",
     spellcheck: false,
     onInput: (e: Event) => setText((e.target as HTMLInputElement).value),
-    onChange: (e: Event) => onCommit((e.target as HTMLInputElement).value),
+    onChange: (e: Event) => {
+      const typed = (e.target as HTMLInputElement).value;
+      latest.current.committed = typed;
+      onCommit(typed);
+    },
   };
   return multiline ? (
     <textarea class="control code" rows={6} {...common} />
@@ -86,7 +101,7 @@ export function SettingRow({ name, compact = false }: { name: string; compact?: 
   const disabled = !present || reason !== null || store.loading.value !== "ready";
   const changed = isChanged(editor, name);
   const draft = editor.drafts[name];
-  const refused = store.job.status.value.error;
+  const refused = store.requestError.value;
   const serverError = refused?.parameter === name ? refused : null;
   const invalid = Boolean(draft || serverError);
   const value = present ? fieldText(editor, name) : "";
@@ -116,7 +131,8 @@ export function SettingRow({ name, compact = false }: { name: string; compact?: 
 
   let control = null;
   if (!present) {
-    control = <input id={id} class="control number" disabled value="" aria-describedby={noteId} />;
+    // The note says it ("not in the presets"): an empty box beside it would only look broken.
+    control = null;
   } else if (notSet) {
     control = null;
   } else if (isBool) {
@@ -184,7 +200,7 @@ export function SettingRow({ name, compact = false }: { name: string; compact?: 
   return (
     <div class={classes} data-setting={name}>
       <div class="row-name">
-        <label for={id}>{settingName(name)}</label>
+        <label for={present && !notSet ? id : undefined}>{settingName(name)}</label>
         <div id={noteId} class="row-notes">
           {changed && <span class="mark">{t("changed")}</span>}
           {!present && <span>{t("not_in_presets")}</span>}

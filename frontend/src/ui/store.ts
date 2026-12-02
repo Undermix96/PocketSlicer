@@ -1,5 +1,5 @@
 // The state of the app: presets, the editor of the changes, the job and the open screen.
-import { effect, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import {
   type Api,
   type AppConfig,
@@ -49,6 +49,8 @@ export class Store {
   readonly profiles = signal<Profiles | null>(null);
   readonly choice = signal<PresetChoice>(NO_CHOICE);
   readonly editor = signal<Editor>(createEditor({}));
+  /** the last refused request; a computed, so a row only redraws when this changes */
+  readonly requestError = computed(() => this.job.status.value.error);
   readonly loading = signal<Loading>("loading");
   readonly loadError = signal<string | null>(null);
   /** the models of the last upload, kept to retry a refused one */
@@ -70,6 +72,8 @@ export class Store {
   readonly dismissed = signal("");
 
   private request = 0;
+  /** what "Retry" repeats: the first load, or the values of a preset the user picked */
+  private failedAt: "init" | "values" = "init";
   private lastState = "";
   private stop: (() => void) | null = null;
 
@@ -100,17 +104,21 @@ export class Store {
     this.openTile.value = null;
     this.screen.value = screen;
     if (typeof location !== "undefined" && screenFromHash(location.hash) !== screen) {
+      // Each entry this app pushed carries its depth, so "back to the plate" can leave all of
+      // them at once (Settings opened from the preview is two entries deep).
+      const depth = Number(history.state?.pocketslicer) || 0;
       if (screen === "prepare") {
-        // Leave the entry this app pushed; opened directly on #settings there is none.
-        if (history.state?.pocketslicer) history.back();
+        // Opened directly on #settings there is no entry of ours to go back to.
+        if (depth > 0) history.go(-depth);
         else history.replaceState(null, "", location.pathname + location.search);
       } else {
-        history.pushState({ pocketslicer: true }, "", `#${screen}`);
+        history.pushState({ pocketslicer: depth + 1 }, "", `#${screen}`);
       }
     }
   }
 
   async init(): Promise<void> {
+    this.failedAt = "init";
     this.loading.value = "loading";
     this.loadError.value = null;
     const [config, profiles] = await Promise.all([this.api.config(), this.api.profiles()]);
@@ -160,11 +168,24 @@ export class Store {
 
   async selectPreset(type: PresetType, id: string): Promise<void> {
     this.acted();
-    const choice = { ...this.choice.value, [type]: id };
-    this.choice.value = choice;
+    this.choice.value = { ...this.choice.value, [type]: id };
+    await this.loadChoice();
+  }
+
+  /** The "Retry" of a load card: the failed step again, with what the user chose. */
+  async retry(): Promise<void> {
+    if (this.failedAt === "values" && this.profiles.value) await this.loadChoice();
+    else await this.init();
+  }
+
+  private async loadChoice(): Promise<void> {
+    // A slice waiting for the settings must not start while they are being replaced.
+    this.job.cancelPendingSlice();
+    this.failedAt = "values";
     this.loading.value = "loading";
     this.loadError.value = null;
     const request = ++this.request;
+    const choice = this.choice.value;
     const values = await this.api.values(choice);
     if (request !== this.request) return; // a newer selection is loading
     if (!values.ok) return this.fail(values.error);
@@ -204,6 +225,15 @@ export class Store {
 
   /** The job follows the changes once no confirmation is open. */
   private sync(): void {
+    // One tap on Slice never outruns what the user is doing now: a typed value that is not valid
+    // yet (D47), an open confirmation or presets being replaced.
+    if (
+      this.loading.value !== "ready" ||
+      this.editor.value.pending ||
+      hasErrors(this.editor.value)
+    ) {
+      this.job.cancelPendingSlice();
+    }
     if (this.loading.value !== "ready" || this.editor.value.pending) return;
     this.job.setSettings(this.jobSettings());
   }

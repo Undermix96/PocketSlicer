@@ -244,6 +244,14 @@ def main_flow(browser: Browser, size: str, lang: str) -> None:
     expect(page.get_by_test_id("slice")).to_be_disabled()
     assert field(page, "perimeters").input_value() == "abc", "invalid text must stay (D47)"
     run.audit("09-invalid")
+    if run.phone:
+        # The reason Slice is blocked has its own line: it must not squeeze the buttons.
+        box = page.evaluate(
+            "() => { const r = (s) => document.querySelector(s).getBoundingClientRect();"
+            " return { gap: r('[data-testid=slice]').top - r('[data-testid=fix-errors]').bottom,"
+            " height: r('[data-testid=slice]').height }; }"
+        )
+        assert box["gap"] >= 0 and box["height"] <= 64, f"bottom bar is squeezed {box}"
     set_value(page, "perimeters", "3")
     expect(page.locator("[data-setting=perimeters] .error-text")).to_have_count(0)
 
@@ -276,6 +284,15 @@ def main_flow(browser: Browser, size: str, lang: str) -> None:
     page.get_by_test_id("layer").fill(str(max(1, total // 2)))
     expect(page.locator(".layer-label")).to_contain_text(f"{max(1, total // 2)}/{total}")
     run.shot("16-layer-middle")
+
+    # Settings opened from the preview: "back to the plate" leaves both entries, not just one.
+    page.get_by_test_id("all-settings").click()
+    expect(page.get_by_test_id("only-changed")).to_be_visible()
+    page.locator(".settings .top .button").first.click()
+    expect(page.get_by_test_id("tile-layer_height")).to_be_visible()
+    assert page.evaluate("() => location.hash") == "", "back to the plate landed on the preview"
+    page.go_forward()
+    expect(page.get_by_test_id("layer")).to_be_visible(timeout=SLOW)
 
     # Printing always asks first.
     page.request.post(f"{MOONRAKER_URL}/_reset")
@@ -350,12 +367,31 @@ def small_screens(browser: Browser, size: str) -> None:
     run.audit("prepare")
     page.get_by_test_id("all-settings").click()
     run.audit("settings")
+    cut = page.evaluate(
+        "() => { const h = document.querySelector('.settings .top h1');"
+        " return h.scrollWidth - h.clientWidth; }"
+    )
+    assert cut <= 0, f"the settings title is cut by {cut} px"
     page.locator(".accent-segment button").nth(1).click()
     page.locator(".tab").nth(0).click()
     for index in (1, 4):
         page.locator(".page-nav button").nth(index).click()
         run.audit(f"advanced-{index}")
     if size.startswith("tablet"):
+        # The title, the search and "Only changed" share one line.
+        rows = page.evaluate(
+            "() => [...document.querySelectorAll('.settings-head > *')]"
+            ".map((n) => { const r = n.getBoundingClientRect();"
+            " return Math.round(r.top + r.height / 2); })"
+        )
+        assert max(rows) - min(rows) <= 4, f"the settings head wraps {rows}"
+        room = page.evaluate(
+            "() => { const h = document.querySelector('.settings-head h1');"
+            " const s = document.querySelector('.settings-head .search');"
+            " const gap = s.getBoundingClientRect().left - h.getBoundingClientRect().right;"
+            " return [h.clientWidth, gap, s.clientWidth]; }"
+        )
+        assert room[0] >= 60 and room[1] >= 0 and room[2] >= 100, f"head is squeezed {room}"
         # The label column must not run into the next one.
         clipped = page.evaluate(
             "() => [...document.querySelectorAll('.row-name')].filter((n) => "

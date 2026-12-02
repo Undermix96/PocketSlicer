@@ -1,6 +1,6 @@
 // The six quick settings (D35, D38): tiles, and the panel of the open tile.
 import { configOf, isChanged } from "../core/editor.ts";
-import { lang, t } from "../i18n/index.ts";
+import { t } from "../i18n/index.ts";
 import { useStore } from "./context.ts";
 import { SettingRow } from "./fields.tsx";
 import { Icon } from "./icons.tsx";
@@ -28,12 +28,13 @@ export const QUICK: { id: string; keys: string[] }[] = [
 function useTileValue(): (id: string) => string {
   const editor = useStore().editor.value;
   const config = configOf(editor);
+  // Numbers are written with a dot in every language (D50), as in the fields and the .ini.
   const number = (key: string, digits = 2) => {
     const value = config.num(key);
     return Number.isFinite(value)
-      ? new Intl.NumberFormat(lang.value, {
-          minimumFractionDigits: digits === 2 ? 2 : 0,
+      ? new Intl.NumberFormat("en-US", {
           maximumFractionDigits: digits,
+          useGrouping: false,
         }).format(value)
       : "—";
   };
@@ -52,7 +53,7 @@ function useTileValue(): (id: string) => string {
         const type = config.first("brim_type");
         if (!config.has("brim_type")) return "—";
         if (type === "no_brim") return t("brim_none");
-        const width = config.has("brim_width") ? number("brim_width", 1) : "";
+        const width = config.has("brim_width") ? `${number("brim_width", 1)} mm` : "";
         return t(`brim_${type}`, { width }).trim();
       }
       default:

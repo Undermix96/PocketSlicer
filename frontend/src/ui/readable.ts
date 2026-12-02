@@ -25,7 +25,7 @@ export function readable(key: string, raw: string | undefined): string {
   const line = text.replace(/\s*\n\s*/g, " ⏎ ");
   const short = line.length > 40 ? `${line.slice(0, 39)}…` : line;
   const percent = spec.type === "percent" || spec.type === "percents";
-  if (percent) return `${short} %`;
+  if (percent) return `${short}%`;
   const unit = spec.unit && /^(mm|mm_s|deg|deg_c|layers|g|s|percent)$/.test(spec.unit);
   return unit && !short.endsWith("%") ? `${short} ${unitText(key)}` : short;
 }

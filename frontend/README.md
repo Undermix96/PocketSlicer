@@ -9,7 +9,7 @@ the final image. Design: [`docs/design/`](../docs/design/README.md) (D34–D41).
 | `src/core/`      | Logic without a screen: API client, two-step job and resume (D27, D48), editor of the changes, dependency rules (brief §3, D41, D47), value forms and checks, formatting. Tested with Vitest |
 | `src/ui/`        | Preact components, the store, and `tokens.css` (the design tokens, D37: every colour lives there)                                                                                            |
 | `src/viewer/`    | 3D plate and layer viewers (P5, D28): decoders (`formats.ts`, also run by Node in `tests/test_verify11_viewers.py`), preview worker, three.js setup. three.js is loaded on demand            |
-| `src/i18n/`      | All visible text (D18): `en.json`, `it.json`, and `index.ts`. The language follows the browser; English is the default                                                                       |
+| `src/i18n/`      | All visible text (D18): `en.json`, `it.json`, and `index.ts`. The language follows the browser; English is the default and always bundled, Italian is a chunk fetched on demand. Numbers use a dot (D50)                                                                       |
 | `src/generated/` | Settings catalogue and setting names (D46). Generated, never edited by hand: `src/pocketslicer/tools/settings_catalog_gen.py`                                                                |
 | `public/`        | Manifest, icons, service worker (D45), font licences. The service worker registers only in a secure context (HTTPS); over plain HTTP the app is a normal web page. It never caches `/api/`   |
 

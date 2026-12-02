@@ -193,6 +193,11 @@ def wait_final(client: TestClient, job_id: str) -> dict[str, Any]:
     return wait_state(client, job_id, ("done", "error")) if job["state"] == "ready" else job
 
 
+def test_api_answers_are_never_cached(client: TestClient) -> None:
+    for path in ("/api/health", "/api/config", "/api/profiles", "/api/jobs/nope"):
+        assert client.get(path).headers["cache-control"] == "no-store", path
+
+
 def test_health_and_config(client: TestClient) -> None:
     assert client.get("/api/health").json() == {"status": "ok"}
     cfg = client.get("/api/config").json()

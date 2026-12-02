@@ -174,7 +174,8 @@ function List({ list }: { list: Section[] }) {
   return (
     <div class="settings-list">
       <LoadState />
-      {(view.tab === "printer" || list.some((s) => s.id.startsWith("printer-"))) && (
+      {((view.tab === "printer" && !view.search && !view.onlyChanged) ||
+        list.some((s) => s.id.startsWith("printer-"))) && (
         <p class="card warn" data-testid="printer-warning">
           <Icon name="warning" />
           <span>
@@ -235,26 +236,32 @@ function Changes() {
   );
 }
 
+/** Why Slice is blocked, on its own line. Each invalid row announces itself, so this is not an
+ * alert: a screen reader would read the same error twice. */
+function FixErrors() {
+  const editor = useStore().editor.value;
+  if (!hasErrors(editor)) return null;
+  const count = Object.keys(editor.drafts).length;
+  return (
+    <p class="error-text fix-errors" data-testid="fix-errors">
+      <Icon name="warning" />
+      {t(count === 1 ? "fix_errors_one" : "fix_errors", { count })}
+    </p>
+  );
+}
+
 function SliceButton() {
   const store = useStore();
-  const editor = store.editor.value;
   return (
-    <>
-      {hasErrors(editor) && (
-        <p class="error-text" role="alert">
-          {t("fix_errors", { count: Object.keys(editor.drafts).length })}
-        </p>
-      )}
-      <button
-        type="button"
-        class="button primary"
-        data-testid="slice"
-        disabled={!store.canSlice()}
-        onClick={() => void store.slice()}
-      >
-        {t("slice")}
-      </button>
-    </>
+    <button
+      type="button"
+      class="button primary"
+      data-testid="slice"
+      disabled={!store.canSlice()}
+      onClick={() => void store.slice()}
+    >
+      {t("slice")}
+    </button>
   );
 }
 
@@ -284,9 +291,10 @@ export function Settings() {
     ? t("search_results")
     : view.onlyChanged
       ? t("only_changed")
-      : `${t(`tab_${view.tab}`)} · ${
-          view.mode === "simple" ? t("simple_settings") : t(`page.${view.tab}.${view.page}`)
-        }`;
+      : // The tab is already highlighted at the side: the title is only where the user is.
+        view.mode === "simple"
+        ? t("simple_settings")
+        : t(`page.${view.tab}.${view.page}`);
 
   const header = (
     <header class="top">
@@ -316,6 +324,7 @@ export function Settings() {
               {t("reset_presets")}
             </button>
           )}
+          <FixErrors />
           <div class="bottom-buttons">
             {onlyChanged}
             <SliceButton />
@@ -345,6 +354,7 @@ export function Settings() {
           <div class="panel actions">
             <p class="muted small">{t("changes_this_slice")}</p>
             <JobProblem />
+            <FixErrors />
             <SliceButton />
           </div>
         </aside>

@@ -129,8 +129,8 @@ describe("formatting", () => {
     expect(format.duration("en", 3725)).toBe("1 hr 2 min");
     expect(format.duration("en", 12)).toBe("1 min");
     expect(format.duration("en", null)).toBeNull();
-    expect(format.grams("it", 38.25)).toBe("38,3 g");
+    expect(format.grams("it", 38.25)).toBe("38.3 g");
     expect(format.metersFromMm("en", 12600)).toBe("12.6 m");
-    expect(format.millimetres("it", 23.6)).toBe("23,6 mm");
+    expect(format.millimetres("it", 23.6)).toBe("23.6 mm");
   });
 });

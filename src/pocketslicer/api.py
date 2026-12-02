@@ -200,7 +200,11 @@ def create_app(
             if int(length) > upload_limit + _MULTIPART_SLACK:
                 return error(413, "upload_too_large")
         try:
-            return await call_next(request)
+            response = await call_next(request)
+            if request.url.path.startswith("/api/"):
+                # Answers about a job are never reused by a cache between the app and the user.
+                response.headers.setdefault("Cache-Control", "no-store")
+            return response
         except Exception as exc:
             # Only the type: messages may contain user file names (logs hold no personal data).
             log.error("unhandled error: %s", type(exc).__name__)
