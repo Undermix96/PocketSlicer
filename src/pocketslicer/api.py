@@ -245,6 +245,8 @@ def create_app(
         if request.method in ("POST", "PUT", "PATCH"):
             limit = upload_limit + _MULTIPART_SLACK if path == "/api/jobs" else _MAX_JSON_BYTES
             length = headers.get("content-length")
+            if length is None and "transfer-encoding" not in headers:
+                length = "0"  # no body at all (e.g. a bare POST to /slice)
             if length is None or not length.isdigit():
                 return error(411, "invalid_request")
             if int(length) > limit:

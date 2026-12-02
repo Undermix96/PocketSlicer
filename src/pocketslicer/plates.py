@@ -87,6 +87,10 @@ def build_plate(
         new_xml = with_transforms(xml, [item.transform for item in arranged.items])
     except PlateRejectedError as exc:
         return exc.code
+    except ValueError:
+        # The rewrite refuses what it cannot splice safely (prefixed tags, a DOCTYPE): the
+        # model is unusable, not an engine failure.
+        return PlateError.MODEL_INVALID
     tmp = _tmp(plate_3mf)
     try:
         with zipfile.ZipFile(model_3mf) as src, zipfile.ZipFile(tmp, "w") as dst:

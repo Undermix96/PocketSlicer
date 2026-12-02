@@ -99,7 +99,7 @@ def _api_key(env: Mapping[str, str], warnings: list[str]) -> str | None:
     key_file = env.get("MOONRAKER_API_KEY_FILE", "").strip()
     if key_file:
         try:
-            value = Path(key_file).read_text(encoding="utf-8").strip()
+            value = Path(key_file).read_text(encoding="utf-8-sig").strip()
         except OSError, UnicodeDecodeError:
             warnings.append("moonraker_api_key_file_unreadable")
             return None
@@ -136,7 +136,7 @@ def _secret(env: Mapping[str, str], key: str, warnings: list[str]) -> str | None
         return None
     if file_name:
         try:
-            value = Path(file_name).read_text(encoding="utf-8").rstrip("\r\n")
+            value = Path(file_name).read_text(encoding="utf-8-sig").rstrip("\r\n")
         except OSError, UnicodeDecodeError:
             warnings.append(f"{key.lower()}_file_unreadable")
             return None
