@@ -1,8 +1,10 @@
 import { useEffect } from "preact/hooks";
+import type { SessionController } from "../core/session.ts";
 import { t } from "../i18n/index.ts";
 import { desktop, StoreContext, useStore } from "./context.ts";
 import { ConfirmChange, ConfirmPrint } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
+import { Blocked, Login } from "./login.tsx";
 import { Prepare } from "./prepare.tsx";
 import { Preview } from "./preview.tsx";
 import { Settings } from "./settings.tsx";
@@ -103,5 +105,27 @@ export function App({ store }: { store: Store }) {
       <ConfirmChange />
       <ConfirmPrint />
     </StoreContext.Provider>
+  );
+}
+
+/**
+ * What the page shows (D52): the blocked page, the login screen, or the app. Once the app has
+ * been shown it stays mounted under a later login, so nothing the user was doing is lost.
+ */
+export function Root({ store, session }: { store: Store; session: SessionController }) {
+  const view = session.view.value;
+  if (view === "blocked") return <Blocked session={session} />;
+  if (!session.started.value) {
+    if (view === "login") return <Login session={session} overlay={false} />;
+    return <main class="login-screen" aria-busy="true" />;
+  }
+  const locked = view === "login";
+  return (
+    <>
+      <div class="app-root" inert={locked}>
+        <App store={store} />
+      </div>
+      {locked && <Login session={session} overlay />}
+    </>
   );
 }

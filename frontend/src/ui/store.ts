@@ -20,6 +20,7 @@ import {
   reset,
 } from "../core/editor.ts";
 import type { JobController } from "../core/job.ts";
+import type { SessionController } from "../core/session.ts";
 
 export type Screen = "prepare" | "preview" | "settings";
 export type SheetTab = "presets" | "quick" | "objects";
@@ -44,6 +45,8 @@ export function screenFromHash(hash: string): Screen {
 export class Store {
   readonly api: Api;
   readonly job: JobController;
+  /** the login of the single user (D52); absent in tests that need none */
+  readonly session: SessionController | null;
 
   readonly config = signal<AppConfig | null>(null);
   readonly profiles = signal<Profiles | null>(null);
@@ -77,9 +80,10 @@ export class Store {
   private lastState = "";
   private stop: (() => void) | null = null;
 
-  constructor(api: Api, job: JobController) {
+  constructor(api: Api, job: JobController, session: SessionController | null = null) {
     this.api = api;
     this.job = job;
+    this.session = session;
   }
 
   /** Switches screens when a slice finishes or is dropped. */

@@ -30,6 +30,9 @@ function setup(server: { job: JobView }, create: () => Result<{ id: string }>) {
     config: nope,
     profiles: nope,
     values: nope,
+    session: async () => ({ ok: false, error: "unused" }),
+    login: async () => ({ ok: false, error: "unused" }),
+    logout: async () => ({ ok: false, error: "unused" }),
     createJob: async () => create(),
     job: async () => ok(server.job),
     configure: async () => {

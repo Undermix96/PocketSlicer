@@ -1,10 +1,14 @@
 // Service worker of the installed app (D45). Registered only in secure contexts (HTTPS).
 // Do not break: the API is never cached, so a job is never shown with stale data.
 //   - pages: network first, the cached page when offline;
-//   - assets/ (hashed file names): cache first;
+//   - assets/ of this build (hashed file names): cache first; other assets/: network only;
 //   - everything else: network, with the cached copy as a fallback.
+// The build fills in CACHE and ASSETS (src/build/pin-sw.ts, D55): each release has its own cache,
+// and the previous one is deleted when this worker activates.
 
-const CACHE = "pocketslicer-v1";
+const CACHE = "pocketslicer-dev";
+const ASSETS = [];
+const PINNED = new Set(ASSETS);
 const MAX_ENTRIES = 60;
 
 self.addEventListener("install", (event) => {
@@ -68,6 +72,7 @@ self.addEventListener("fetch", (event) => {
     // Only the app's own page is the offline shell; a visit to icon.svg or a licence file is not.
     if (path === "" || path === "index.html")
       event.respondWith(networkFirst(event, scope.href, true));
-  } else if (path.startsWith("assets/")) event.respondWith(cacheFirst(event));
-  else event.respondWith(networkFirst(event, request));
+  } else if (path.startsWith("assets/")) {
+    if (PINNED.has(path)) event.respondWith(cacheFirst(event));
+  } else event.respondWith(networkFirst(event, request));
 });

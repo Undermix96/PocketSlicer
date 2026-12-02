@@ -656,6 +656,19 @@ dd {
   display: inline-block;
   padding: 12px 0;
 }
+/* Logout: a text button, still a 44 px target (WCAG baseline). */
+.notices .link {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--gap);
+  margin-left: calc(-1 * var(--gap));
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .send-row .button {
   white-space: nowrap;
 }
@@ -892,4 +905,71 @@ dd {
   .settings .top h1 {
     font-size: 15px;
   }
+}
+
+/* Login, blocked and unreachable screens (D52, D53): the tokens of D37, one centred card. */
+.app-root {
+  display: contents;
+}
+.login-screen {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--bg);
+}
+.login-screen.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+.login-card h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+.login-field .control {
+  width: 100%;
+  font-size: 16px; /* 16 px keeps iOS from zooming into the field */
+}
+.login-error {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--error);
+  font-weight: 600;
+}
+.login-code {
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.login-card .card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

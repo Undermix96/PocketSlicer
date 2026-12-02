@@ -47,6 +47,9 @@ function fakes() {
     config: () => take("config", () => refused("unused")),
     profiles: () => take("profiles", () => refused("unused")),
     values: () => take("values", () => refused("unused")),
+    session: async () => ({ ok: false, error: "unused" }),
+    login: async () => ({ ok: false, error: "unused" }),
+    logout: async () => ({ ok: false, error: "unused" }),
     createJob: (s) => {
       calls.push(`create ${JSON.stringify(s.overrides)}`);
       return take("createJob", () => ok({ id: "j1" }));

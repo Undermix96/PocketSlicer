@@ -46,7 +46,24 @@ export interface Settings extends PresetChoice {
   overrides: Record<string, string>;
 }
 
-export type Result<T> = { ok: true; body: T } | { ok: false; error: string; parameter?: string };
+export type Result<T> =
+  | { ok: true; body: T }
+  | { ok: false; error: string; parameter?: string; retryAfter?: number };
+
+/** The login state the server reports (D52). */
+export interface SessionState {
+  state: "ok" | "login" | "blocked";
+  /** why the app is blocked: warning codes of the missing or wrong variables */
+  problems?: string[];
+}
+
+/**
+ * Asked when a call needs a session (D52): resolves once the user has logged in again, so the
+ * call is repeated and nothing the user was doing is lost.
+ */
+export interface AuthGate {
+  required(): Promise<void>;
+}
 
 export interface Api {
   config(): Promise<Result<AppConfig>>;
@@ -61,12 +78,15 @@ export interface Api {
   configure(id: string, settings: Settings): Promise<Result<JobView>>;
   slice(id: string): Promise<Result<JobView>>;
   send(id: string, print: boolean): Promise<Result<{ ok: boolean; print_started: boolean }>>;
+  session(): Promise<Result<SessionState>>;
+  login(username: string, password: string): Promise<Result<SessionState>>;
+  logout(): Promise<Result<SessionState>>;
 }
 
 export const jobUrl = (id: string, what: "plate" | "preview" | "gcode"): string =>
   `api/jobs/${encodeURIComponent(id)}/${what}`;
 
-function parse<T>(status: number, text: string): Result<T> {
+function parse<T>(status: number, text: string, retryAfter?: string | null): Result<T> {
   let body: unknown = null;
   try {
     body = JSON.parse(text);
@@ -76,11 +96,25 @@ function parse<T>(status: number, text: string): Result<T> {
   if (status >= 200 && status < 300 && body !== null) return { ok: true, body: body as T };
   const error = (body as { error?: unknown } | null)?.error;
   const parameter = (body as { parameter?: unknown } | null)?.parameter;
+  const seconds = Number(retryAfter);
   return {
     ok: false,
     error: typeof error === "string" ? error : "unknown_error",
     parameter: typeof parameter === "string" ? parameter : undefined,
+    retryAfter: retryAfter && Number.isFinite(seconds) && seconds > 0 ? seconds : undefined,
   };
+}
+
+/** A refused call because the session ended: the user logs in, then it is sent again. */
+async function withSession<T>(
+  gate: AuthGate | undefined,
+  send: () => Promise<Result<T>>,
+): Promise<Result<T>> {
+  for (;;) {
+    const result = await send();
+    if (result.ok || result.error !== "auth_required" || !gate) return result;
+    await gate.required();
+  }
 }
 
 async function request<T>(
@@ -90,7 +124,7 @@ async function request<T>(
 ): Promise<Result<T>> {
   try {
     const res = await fetcher(path, init);
-    return parse<T>(res.status, await res.text());
+    return parse<T>(res.status, await res.text(), res.headers.get("retry-after"));
   } catch {
     return { ok: false, error: "server_unreachable" };
   }
@@ -119,8 +153,13 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export function createApi(fetcher: typeof fetch = (...args) => fetch(...args)): Api {
-  const get = <T>(path: string) => request<T>(fetcher, path, { cache: "no-store" });
+export function createApi(
+  fetcher: typeof fetch = (...args) => fetch(...args),
+  gate?: AuthGate,
+): Api {
+  const call = <T>(path: string, init?: RequestInit) =>
+    withSession(gate, () => request<T>(fetcher, path, init));
+  const get = <T>(path: string) => call<T>(path, { cache: "no-store" });
   const jobPath = (id: string) => `api/jobs/${encodeURIComponent(id)}`;
   return {
     config: () => get("api/config"),
@@ -132,12 +171,17 @@ export function createApi(fetcher: typeof fetch = (...args) => fetch(...args)): 
       for (const [type, id] of Object.entries(pickPresets(settings))) form.append(type, id);
       form.append("overrides", JSON.stringify(settings.overrides));
       for (const file of files) form.append("files", file, file.name);
-      return upload(form, onProgress);
+      return withSession(gate, () => upload(form, onProgress));
     },
     job: (id) => get(jobPath(id)),
-    configure: (id, settings) => request(fetcher, `${jobPath(id)}/config`, json("PUT", settings)),
-    slice: (id) => request(fetcher, `${jobPath(id)}/slice`, { method: "POST" }),
-    send: (id, print) => request(fetcher, `${jobPath(id)}/send`, json("POST", { print })),
+    configure: (id, settings) => call(`${jobPath(id)}/config`, json("PUT", settings)),
+    slice: (id) => call(`${jobPath(id)}/slice`, { method: "POST" }),
+    send: (id, print) => call(`${jobPath(id)}/send`, json("POST", { print })),
+    // The session endpoints never wait for a login: they are how the login happens.
+    session: () => request(fetcher, "api/session", { cache: "no-store" }),
+    login: (username, password) =>
+      request(fetcher, "api/session", json("POST", { username, password })),
+    logout: () => request(fetcher, "api/session", { method: "DELETE" }),
   };
 }
 

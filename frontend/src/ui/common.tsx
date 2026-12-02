@@ -148,9 +148,22 @@ export function Warnings() {
 }
 
 export function Notices() {
-  const config = useStore().config.value;
+  const store = useStore();
+  const config = store.config.value;
   return (
     <footer class="notices">
+      {store.session && (
+        <p>
+          <button
+            type="button"
+            class="link"
+            data-testid="logout"
+            onClick={() => void store.session?.logout()}
+          >
+            {t("logout")}
+          </button>
+        </p>
+      )}
       <p>{t("lan_only_notice")}</p>
       <p>{t("footer_engine")}</p>
       <p>

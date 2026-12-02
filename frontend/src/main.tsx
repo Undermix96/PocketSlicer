@@ -1,4 +1,5 @@
 // Entry point: language, layout, store, and the app.
+import { effect } from "@preact/signals";
 import { render } from "preact";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-500.css";
@@ -11,8 +12,9 @@ import "./ui/base.css";
 import "./ui/app.css";
 import { createApi } from "./core/api.ts";
 import { JobController } from "./core/job.ts";
+import { SessionController } from "./core/session.ts";
 import { lang, pickLanguage, setLanguage } from "./i18n/index.ts";
-import { App } from "./ui/app.tsx";
+import { Root } from "./ui/app.tsx";
 import { watchLayout } from "./ui/context.ts";
 import { Store, screenFromHash } from "./ui/store.ts";
 
@@ -27,12 +29,21 @@ async function start(): Promise<void> {
   } catch {
     // Storage blocked by the browser: no resume after a reload (D48).
   }
-  const api = createApi();
-  const store = new Store(api, new JobController(api, storage));
+  // Every call that finds the session ended waits for the login, then is sent again (D52).
+  const session = new SessionController();
+  const api = createApi(undefined, session);
+  session.attach(api);
+  const store = new Store(api, new JobController(api, storage), session);
   store.screen.value = screenFromHash(location.hash);
   store.watch();
-  render(<App store={store} />, document.getElementById("app")!);
-  void store.init();
+  render(<Root store={store} session={session} />, document.getElementById("app")!);
+  // The app loads its data once, after the first login (or at once with a session).
+  const stop = effect(() => {
+    if (!session.started.value) return;
+    queueMicrotask(() => stop());
+    void store.init();
+  });
+  void session.check();
 }
 
 void start();
