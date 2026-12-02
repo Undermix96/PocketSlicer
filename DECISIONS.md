@@ -693,3 +693,125 @@ Alternatives rejected:
 - Comma in the fields too: needs a stricter parser and brings back the `1,000` ambiguity.
 - Keep fields and display texts apart: the inconsistency the owner reported.
 
+## D51 — Dropped mockup features: one-tap "Slice & print", printer status, preview top view (2026-12-02)
+
+Decision: "Slice & print" in one tap, the printer status in the header and the preview top view
+with the moves slider are dropped: no later phase builds them unless the owner asks again. The
+other D49 items (cancelling a slice, adding or removing models in a job, setting tooltips,
+dedicated editors for custom values) stay open, not planned. Amends D49.
+
+Why: Owner's choice on 2026-12-02 while planning P7.
+
+Alternatives rejected:
+
+- Keep them as open items: they would be re-proposed at each planning.
+
+## D52 — Single-user login from the environment (2026-12-02)
+
+Decision: The app has one user. `AUTH_USERNAME` and `AUTH_PASSWORD` (or `AUTH_USERNAME_FILE` and
+`AUTH_PASSWORD_FILE` for Docker secrets; setting both forms of one value is an error) are read at
+container creation like every setting (D16). The password is changed only there: edit the value
+and recreate the container. Without valid credentials the app does not crash and does not open:
+every API call except the healthcheck and the session state answers `auth_not_configured`, and
+the page explains which variables to set. A password shorter than 12 characters only adds a
+warning (log and page). Every `/api/` call except `/api/health` and the session endpoints needs a
+session.
+
+- Login compares username and password in constant time. Five failures in a row lock the login
+  for 30 s; each further failure doubles the lock, up to 15 min; a success resets it. The lock is
+  global, not per address: behind a reverse proxy every client has the proxy's address.
+- Sessions live in memory with random tokens: a restart or a recreated container logs everyone
+  out, which also ends old sessions after a password change. A session lasts 30 days from login;
+  at most 50 are kept (the oldest goes).
+- Cookie `pocketslicer_session`: `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` 30 days
+  (iOS web apps lose cookies without an expiry, research 2026-12-02-p7-auth §3), `Secure` when the
+  request came over HTTPS (scheme or `X-Forwarded-Proto`).
+- Logs record login outcomes only (success, failure, lock), never the username or password.
+
+Supersedes D10 and D42 for authentication. Deviation from the owner's rule "a dev-only auth bypass
+must make the server refuse to start": there is no bypass; the missing-credentials state blocks
+the app instead of stopping it, as D16 requires for configuration errors.
+
+Why: Owner's choice on 2026-12-02. One trusted user (D32) needs no user management; the
+environment keeps the configuration in one place (D16) and needs no persistent credential store.
+
+Alternatives rejected:
+
+- Credentials set in the page at first start: someone else on the LAN could set them first, and a
+  persistent credential file would break D16.
+- Several users with roles: no need for one owner.
+- Sessions that survive restarts (signing key from the environment): one more secret to manage
+  for a rare event.
+- Lock per client address: meaningless behind a proxy.
+
+## D53 — Login over plain HTTP allowed with a warning; HTTPS through the reverse proxy (2026-12-02)
+
+Decision: Login works over `http://<IP>:<port>` (D45) and the login screen then shows a fixed
+warning that the connection is not encrypted and that the HTTPS address should be used. The
+recommended setup is HTTPS through the owner's reverse proxy. The app does not hash or encrypt the
+password in the browser and serves no TLS itself.
+
+Why: Owner's choice on 2026-12-02 (options 1 + 5 of the planning). Without TLS the session
+cookie can be read on the network anyway, so protecting only the password brings little; an
+active attacker can replace the page's code (research 2026-12-02-p7-auth §2).
+
+Alternatives rejected:
+
+- Hashing or encrypting the password in the browser: protects almost nothing, and `crypto.subtle`
+  is missing over HTTP.
+- SRP or OPAQUE challenge-response: protects only the password, not the session; a crypto library
+  and protocol to maintain.
+- TLS served by the app: certificate handling, browser warnings with self-signed certificates.
+- Login only over HTTPS: breaks direct access by IP.
+
+## D54 — Security audit rounds move to a later phase (2026-12-02)
+
+Decision: The several security audit rounds of D32 are not part of P7; a later phase plans them.
+P7 fixes the backlog items it lists. The rest of D32 (threat model, private backlog) stays.
+Amends D32 and D42.
+
+Why: Owner's choice on 2026-12-02.
+
+Alternatives rejected:
+
+- Audit rounds inside P7: a much longer phase.
+
+## D55 — Request hardening, limits and accepted risks (2026-12-02)
+
+Decision:
+
+- Requests that change data (`POST`, `PUT`, `PATCH`, `DELETE` on `/api/`) are refused with
+  `cross_origin` when `Sec-Fetch-Site` is present and is not `same-origin` or `none`; when it is
+  missing (browsers before 2023), when `Origin` is present and its host differs from the request
+  host (`X-Forwarded-Host` first). Requests without either header (scripts, curl) still need the
+  session.
+- Optional `ALLOWED_HOSTS` (comma separated host names): when set, other `Host` values get
+  `host_not_allowed`; the healthcheck is always allowed. Unset by default: the session cookie
+  already defeats DNS rebinding (the rebound origin has no cookie).
+- Every answer carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `X-Frame-Options: DENY`, a `Permissions-Policy` and the CSP `default-src 'self'; base-uri 'none';
+  object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:;
+  worker-src 'self' blob:`. No inline scripts or styles; styles set by code use the CSSOM
+  (research 2026-12-02-p7-auth §4).
+- JSON request bodies are capped at 1 MiB and need a `Content-Length`; a setting value at
+  16384 characters (was 65536); a job at 500 changed settings (was 1000).
+- `MAX_DATA_MB` (default 5120) caps the job data on disk: new jobs and slices are refused with
+  `storage_full` above it.
+- An uploaded 3MF is opened before the engine sees it: more than 10000 entries or more than
+  512 MiB uncompressed is refused (`model_too_complex`); the engine's model part is read up to
+  512 MiB (was 1 GiB).
+- The service worker's cache is named after the build and caches only the build's own hashed
+  files, listed at build time.
+- Accepted risks, documented in SECURITY.md: custom G-code stays free text (the one user is
+  trusted, as in any slicer); the global login lock lets someone on the network keep the owner
+  locked out (only by sending wrong passwords); no rate limit per client beyond the login.
+
+Why: Owner's choice on 2026-12-02 (P7 plan, items A4–A8). Closes backlog items S2, S3, S5–S10,
+S12–S15; S1 is closed by D52 and S4 is accepted.
+
+Alternatives rejected:
+
+- CSRF tokens: `SameSite=Strict`, Fetch Metadata and the Origin check cover the same cases with
+  no client state.
+- A required `ALLOWED_HOSTS`: one more mandatory setting for a threat the cookie already blocks.
+- Rate limits per client: one trusted user; behind a proxy every client shares one address.
