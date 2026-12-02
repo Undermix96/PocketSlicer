@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
-import { pinServiceWorker } from "./src/build/pin-sw.ts";
+import { pinServiceWorker } from "./src/tooling/pin-sw.ts";
 
 /** Fills the service worker's cache name and asset list after the build (D55, S15). */
 function pinServiceWorkerPlugin(): Plugin {

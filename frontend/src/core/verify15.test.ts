@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
-import { pinServiceWorker } from "../build/pin-sw.ts";
+import { pinServiceWorker } from "../tooling/pin-sw.ts";
 import en from "../i18n/en.json" with { type: "json" };
 import it_ from "../i18n/it.json" with { type: "json" };
 import { createApi } from "./api.ts";
