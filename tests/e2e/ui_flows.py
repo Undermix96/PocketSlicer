@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import traceback
 from collections.abc import Callable
@@ -26,6 +27,10 @@ from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 APP_URL = os.environ.get("APP_URL", "http://pocketslicer:8080")
 NOPRINTER_URL = os.environ.get("NOPRINTER_URL", "http://app-noprinter:8080")
+NOAUTH_URL = os.environ.get("NOAUTH_URL", "http://app-noauth:8080")
+# Invented credentials of the e2e stack (D52).
+USERNAME = os.environ.get("E2E_USERNAME", "invented-e2e-user")
+PASSWORD = os.environ.get("E2E_PASSWORD", "invented-e2e-password-1234")
 MOONRAKER_URL = os.environ.get("MOONRAKER_URL", "http://moonraker:7125")
 OUT = Path("/e2e/out")
 AXE = Path("/axe/axe.min.js")
@@ -112,7 +117,9 @@ def check(name: str, fn: Callable[[], Any]) -> None:
 def audit(page: Page, label: str, phone: bool) -> None:
     """axe-core (no serious or critical violation), no sideways scroll, big enough targets."""
     page.wait_for_timeout(250)
-    page.add_script_tag(content=AXE.read_text(encoding="utf-8"))
+    # Through evaluate, not a <script> tag: the app's CSP refuses inline scripts (D55).
+    if not page.evaluate("() => typeof axe !== 'undefined'"):
+        page.evaluate(AXE.read_text(encoding="utf-8") + "\n;true")
     result = page.evaluate(
         "async () => await axe.run(document, "
         "{ runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })"
@@ -151,9 +158,15 @@ class Run:
         self.page.set_default_timeout(30_000)
         self.errors: list[str] = []
         self.page.on("pageerror", lambda exc: self.errors.append(str(exc)))
+        # D55: any Content Security Policy violation fails the run.
+        self.page.on(
+            "console",
+            lambda m: self.errors.append(m.text) if "Content Security Policy" in m.text else None,
+        )
 
     def open(self) -> Page:
         self.page.goto(self.url)
+        login(self.page)
         expect(self.page.get_by_test_id("all-settings")).to_be_visible()
         return self.page
 
@@ -171,15 +184,84 @@ class Run:
         expect(page.locator(".plate-chip")).to_be_visible(timeout=SLOW)
 
     def slice(self) -> None:
+        self.slice_button_click()
+        expect(self.page.get_by_test_id("layer")).to_be_visible(timeout=SLOW)
+
+    def slice_button_click(self) -> None:
         button = self.page.get_by_test_id("slice")
         expect(button).to_be_enabled(timeout=SLOW)
         button.click()
-        expect(self.page.get_by_test_id("layer")).to_be_visible(timeout=SLOW)
 
     def close(self) -> None:
         errors = self.errors
         self.context.close()
         assert not errors, f"{self.name}: page errors {errors[:5]}"
+
+
+def login(page: Page, password: str = PASSWORD) -> None:
+    """Logs in through the login screen (D52)."""
+    screen = page.get_by_test_id("login")
+    expect(screen).to_be_visible()
+    screen.get_by_label(re.compile("Username|Nome utente")).fill(USERNAME)
+    screen.get_by_label("Password").fill(password)
+    screen.get_by_role("button", name=re.compile("Log in|Accedi")).click()
+    if password == PASSWORD:
+        expect(screen).to_have_count(0)
+
+
+def login_screens(browser: Browser, size: str, lang: str) -> None:
+    """Login over plain HTTP with its warning, a wrong password, and the blocked page (D52, D53)."""
+    run = Run(browser, f"{size}-{lang}-login", size, LOCALES[lang], APP_URL)
+    page = run.page
+    page.goto(APP_URL)
+    expect(page.get_by_test_id("login")).to_be_visible()
+    expect(page.get_by_test_id("http-warning")).to_be_visible()  # plain HTTP (D53)
+    run.audit("login")
+    login(page, "wrong-invented")
+    expect(page.get_by_test_id("login-error")).to_be_visible()
+    run.audit("login-error")
+    login(page)
+    expect(page.get_by_test_id("all-settings")).to_be_visible()
+    run.close()
+
+    blocked = Run(browser, f"{size}-{lang}-blocked", size, LOCALES[lang], NOAUTH_URL)
+    blocked.page.goto(NOAUTH_URL)
+    expect(blocked.page.get_by_test_id("blocked")).to_be_visible()
+    expect(blocked.page.get_by_text("AUTH_PASSWORD", exact=False).first).to_be_visible()
+    blocked.audit("blocked")
+    blocked.close()
+
+
+def session_expiry(browser: Browser) -> None:
+    """A session that ends mid-work: the login opens over the app and the work stays (D52)."""
+    run = Run(browser, "session-expiry", "mobile-390", "en-US", APP_URL)
+    page = run.open()
+    run.upload()
+    quick(page, "infill")
+    with page.expect_response(
+        lambda r: r.url.endswith("/config") and r.request.method == "PUT"
+    ) as put:
+        set_value(page, "fill_density", "33%")
+    assert put.value.status == 202, put.value.status
+    page.locator(".quick-panel .panel-head button").click()
+    run.context.clear_cookies()  # the server forgets nothing; the browser loses the cookie
+    run.slice_button_click()
+    expect(page.get_by_test_id("login")).to_be_visible()
+    expect(page.get_by_test_id("http-warning")).to_be_visible()
+    run.audit("login-again")
+    login(page)
+    # The slice that was refused is sent again after the login, with the change kept.
+    expect(page.get_by_test_id("layer")).to_be_visible(timeout=SLOW)
+    page.goto(APP_URL)
+    expect(page.get_by_test_id("all-settings")).to_be_visible()  # the cookie persists
+    page.get_by_role("button", name="Prepare").first.click()
+    expect(page.get_by_test_id("tile-infill")).to_have_class("tile changed")  # the change kept
+    page.locator("#sheet-tab-presets").click()  # phone: the footer is in the presets sheet
+    page.get_by_test_id("logout").click()
+    expect(page.get_by_test_id("login")).to_be_visible()
+    page.reload()
+    expect(page.get_by_test_id("login")).to_be_visible()
+    run.close()
 
 
 def quick(page: Page, tile: str) -> None:
@@ -467,6 +549,7 @@ def service_worker(playwright: Any) -> None:
     browser = playwright.chromium.launch(args=CHROMIUM)
     page = browser.new_page()
     page.goto(APP_URL)
+    login(page)
     expect(page.get_by_test_id("all-settings")).to_be_visible()
     page.wait_for_timeout(1500)
     state = page.evaluate(
@@ -485,6 +568,8 @@ def service_worker(playwright: Any) -> None:
     context = secure.new_context()
     page = context.new_page()
     page.goto(f"http://localhost:{port}")
+    expect(page.get_by_test_id("http-warning")).to_have_count(0)  # a secure context (D53)
+    login(page)
     page.evaluate("async () => { await navigator.serviceWorker.ready; }")
     page.reload()
     expect(page.get_by_test_id("all-settings")).to_be_visible()
@@ -493,8 +578,11 @@ def service_worker(playwright: Any) -> None:
         "async () => (await fetch('manifest.webmanifest')).headers.get('content-type')"
     )
     assert kind == "application/manifest+json", kind
+    names = page.evaluate("async () => await caches.keys()")
+    # One cache, named after this build (D55, S15).
+    assert len(names) == 1 and re.fullmatch(r"pocketslicer-[0-9a-f]{16}", names[0]), names
     cached = page.evaluate(
-        "async () => (await (await caches.open('pocketslicer-v1')).keys()).map((r) => r.url)"
+        "async (name) => (await (await caches.open(name)).keys()).map((r) => r.url)", names[0]
     )
     assert cached and not any("/api/" in url for url in cached), cached
     # A visit to another file of the app must not replace the cached shell.
@@ -519,6 +607,10 @@ def main() -> int:
             check(f"engine refusal {size}", partial(refused_slice, browser, size))
         for size in ("mobile-360", "tablet-1024"):
             check(f"layout {size}", partial(small_screens, browser, size))
+        for size in MAIN:
+            for lang in LOCALES:
+                check(f"login {size} {lang}", partial(login_screens, browser, size, lang))
+        check("session expiry", lambda: session_expiry(browser))
         check("keyboard only", lambda: keyboard_only(browser))
         check("no printer", lambda: no_printer(browser))
         browser.close()

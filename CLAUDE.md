@@ -25,7 +25,7 @@ Precedence: `DECISIONS.md` > `docs/HANDOFF.md` > `docs/TECH_NOTES.md`. Verified 
 - PrusaSlicer stays pinned to `version_2.9.7` until the owner decides an upgrade (D3).
 - Engine test builds are run by the owner on the Debian server. Claude never compiles PrusaSlicer on the test VM: build `app` test images `FROM` the loaded engine image (D5, D6).
 - Public images come only from the manually triggered GitHub Actions workflow (D7), for amd64 + arm64 (D9), tagged `YYYY.MM.DD-b<n>` with a global, never-resetting build counter (D13).
-- No auth yet: LAN/VPN only (D10, D42). Do not present the app as safe to expose.
+- Single-user login from the environment (D52), but no security audit yet (D54): LAN/VPN only. Do not present the app as safe to expose.
 - Independent verifications (owner's global rule) run in a fresh sub-agent with model Sonnet 5.5 and medium effort; tell it the D32 threat model.
 - Threat model until publication (D32): fix bugs a good-faith LAN user can hit; record security issues that need online exposure or a malicious actor in the gitignored `private/security-backlog.md`, never in the repo, and fix them before publication.
 - Example profiles and models are invented and marked as such. The owner's real profiles go in the gitignored `private/` folder.

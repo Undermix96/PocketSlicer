@@ -96,6 +96,9 @@ main buttons fully rounded. Gaps 8–14 px.
   then slice; a changed setting arranges again, D27), engine refusals shown with the engine's reason
   (D26), configuration warnings, the LAN/VPN notice (D10), the source link and version, and the
   fallback without WebGL.
+- Login and blocked screens (P7, D52, D53) have no mockup: one centred card on the
+  page background built from the existing tokens (D37), with the plain-HTTP warning as a `warn`
+  card. Reviewed with the owner on the release build. The log-out link sits in the notices footer.
 - Settings forced by another setting use a confirmation with the list of changes (brief §3). The
   mockups show spiral vase, bridging perimeters and 100 % infill; the other rows of the brief's table
   need the same dialog.

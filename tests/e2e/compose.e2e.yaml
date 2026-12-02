@@ -18,6 +18,9 @@ services:
       MOONRAKER_URL: http://moonraker:7125
       MOONRAKER_API_KEY: invented-e2e-key
       MOONRAKER_UPLOAD_PATH: e2e
+      # Invented credentials of the single user (D52).
+      AUTH_USERNAME: invented-e2e-user
+      AUTH_PASSWORD: invented-e2e-password-1234
       MAX_UPLOAD_MB: "5"
       MAX_FILES: "5"
       SLICE_TIMEOUT_S: "300"
@@ -36,12 +39,26 @@ services:
     environment:
       MOONRAKER_URL: ""
       RETENTION_HOURS: "not-a-number"
+      # The Docker secrets form (D52): the same invented password, read from a file.
+      AUTH_USERNAME: invented-e2e-user
+      AUTH_PASSWORD_FILE: /run/secrets/invented-password
     volumes:
+      - ./invented-password.txt:/run/secrets/invented-password:ro
       # The whole fixtures folder: the bundle plus single-file profiles that must give a warning.
       - ../../engine/test/fixtures:/profiles:ro
       - noprinter-data:/data
     ports:
       - "127.0.0.1:28081:8080"
+
+  # No credentials: the blocked page (D52).
+  app-noauth:
+    image: ${APP_IMAGE:-pocketslicer:dev}
+    <<: *hardening
+    volumes:
+      - ../../engine/test/fixtures/bundle-invented.ini:/profiles/bundle-invented.ini:ro
+      - noauth-data:/data
+    ports:
+      - "127.0.0.1:28082:8080"
 
   moonraker:
     image: ${APP_IMAGE:-pocketslicer:dev}
@@ -68,7 +85,10 @@ services:
     environment:
       APP_URL: http://pocketslicer:8080
       NOPRINTER_URL: http://app-noprinter:8080
+      NOAUTH_URL: http://app-noauth:8080
       MOONRAKER_URL: http://moonraker:7125
+      E2E_USERNAME: invented-e2e-user
+      E2E_PASSWORD: invented-e2e-password-1234
     volumes:
       - ./:/e2e
       # axe-core from the web app's lockfile (run `npm ci` in frontend/ first).
@@ -77,8 +97,10 @@ services:
     depends_on:
       - pocketslicer
       - app-noprinter
+      - app-noauth
       - moonraker
 
 volumes:
   app-data:
   noprinter-data:
+  noauth-data:

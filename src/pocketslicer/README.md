@@ -18,7 +18,9 @@ D27 (the app arranges the plate), D28 (binary viewer data). Engine facts: `docs/
 | `plates.py` | Job plate files: arranges the engine's 3MF, writes the plate and the cached viewer files (D27, D28) |
 | `store.py` | Jobs in memory, files under `<DATA_DIR>/jobs/<id>/`, retention cleanup |
 | `worker.py` | One engine task at a time, in order (prepare the plate, or slice it); bounded by `MAX_QUEUED_JOBS` |
-| `api.py` | REST API (`/api/...`), JSON errors `{"error": code}`, static frontend |
+| `api.py` | REST API (`/api/...`), JSON errors `{"error": code}`, static frontend; the middleware checks host, origin, session and body size, and adds the security headers (D52, D55) |
+| `security.py` | Pure header rules: cross-origin, allowed hosts, HTTPS detection, CSP and security headers (D55) |
+| `domain/auth.py` | Single-user login rules: constant-time check, login lock, in-memory sessions (D52) |
 | `main.py` | Entry points `pocketslicer` (server) and `pocketslicer-healthcheck` |
 
 Logs contain only counts, outcomes and exception types: never file names or model content. The

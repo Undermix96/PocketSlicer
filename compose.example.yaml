@@ -3,8 +3,14 @@
 #   docker compose pull
 #   docker compose up -d
 #
-# SECURITY: there is no login (D10). Publish the port only on your LAN or VPN address, never on
-# the internet. Example: "192.168.1.10:8080:8080" instead of "8080:8080".
+# SECURITY: set AUTH_USERNAME and AUTH_PASSWORD in .env (D52). Prefer HTTPS through a reverse
+# proxy: over plain http:// the password and session are not encrypted (D53). Publish the port
+# only on your LAN or VPN address, never on the internet: the security audit rounds are still to
+# come (D54). Example: "192.168.1.10:8080:8080" instead of "8080:8080".
+#
+# Docker secrets instead of the password in .env: uncomment the two "secrets" blocks, put the
+# password in ./secrets/pocketslicer_password (one line), remove AUTH_PASSWORD from .env and set
+# AUTH_PASSWORD_FILE=/run/secrets/pocketslicer_password there.
 services:
   pocketslicer:
     image: ghcr.io/undermix96/pocketslicer:latest
@@ -22,6 +28,12 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+    # secrets:
+    #   - pocketslicer_password
+
+# secrets:
+#   pocketslicer_password:
+#     file: ./secrets/pocketslicer_password
 
 volumes:
   pocketslicer-data:

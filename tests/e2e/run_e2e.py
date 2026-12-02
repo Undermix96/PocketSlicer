@@ -23,7 +23,22 @@ FIXTURES = ROOT / "engine" / "test" / "fixtures"
 COMPOSE = ["docker", "compose", "-f", str(Path(__file__).with_name("compose.e2e.yaml"))]
 APP = "http://127.0.0.1:28080"
 NOPRINTER = "http://127.0.0.1:28081"
+NOAUTH = "http://127.0.0.1:28082"
 MOONRAKER = "http://127.0.0.1:27125"
+# Invented credentials of the e2e stack (compose.e2e.yaml, D52).
+LOGIN = {"username": "invented-e2e-user", "password": "invented-e2e-password-1234"}
+_clients: dict[str, httpx.Client] = {}
+
+
+def http(base: str) -> httpx.Client:
+    """A client logged in to one app; one per app, as cookies ignore the port."""
+    if base not in _clients:
+        client = httpx.Client(timeout=10)
+        r = client.post(f"{base}/api/session", json=LOGIN)
+        assert r.status_code == 200, r.text
+        _clients[base] = client
+    return _clients[base]
+
 
 results: list[tuple[str, bool, str]] = []
 
@@ -44,6 +59,7 @@ SECRETS = (
     "invented-not-a-key",
     "invented-not-a-password",
     "/invented/script.sh",
+    LOGIN["password"],
 )
 # The eight P4 parameters with valid values (docs/ENGINE.md §3.6).
 OVERRIDES = {
@@ -60,14 +76,14 @@ OVERRIDES = {
 
 def preset_ids(base: str) -> dict[str, str]:
     """The first preset of each type (the invented bundle has one of each)."""
-    listed = httpx.get(f"{base}/api/profiles", timeout=10).json()
+    listed = http(base).get(f"{base}/api/profiles", timeout=10).json()
     return {t: listed[t][0]["id"] for t in ("printer", "filament", "print")}
 
 
 def submit(base: str, names: list[str], overrides: dict[str, str] | None = None) -> httpx.Response:
     files = [("files", (n, (FIXTURES / n).read_bytes(), "application/octet-stream")) for n in names]
     data = {**preset_ids(base), "overrides": json.dumps(overrides or {})}
-    return httpx.post(f"{base}/api/jobs", data=data, files=files, timeout=60)
+    return http(base).post(f"{base}/api/jobs", data=data, files=files, timeout=60)
 
 
 def config_block(gcode: str) -> dict[str, str]:
@@ -82,7 +98,7 @@ def config_block(gcode: str) -> dict[str, str]:
 
 def wait_state(base: str, job_id: str, states: tuple[str, ...]) -> dict[str, Any]:
     for _ in range(600):
-        job: dict[str, Any] = httpx.get(f"{base}/api/jobs/{job_id}", timeout=10).json()
+        job: dict[str, Any] = http(base).get(f"{base}/api/jobs/{job_id}", timeout=10).json()
         if job["state"] in states:
             return job
         time.sleep(0.5)
@@ -99,7 +115,7 @@ def wait(base: str, job_id: str) -> dict[str, Any]:
     job = wait_ready(base, job_id)
     if job["state"] != "ready" or job["plate_error"] is not None:
         return job
-    r = httpx.post(f"{base}/api/jobs/{job_id}/slice", timeout=10)
+    r = http(base).post(f"{base}/api/jobs/{job_id}/slice", timeout=10)
     assert r.status_code == 202, r.text
     return wait_state(base, job_id, ("done", "error"))
 
@@ -153,11 +169,11 @@ def main() -> int:
 
     @check("health and config, no secret in responses")
     def _() -> str:
-        assert httpx.get(f"{APP}/api/health").json() == {"status": "ok"}
-        cfg = httpx.get(f"{APP}/api/config").json()
+        assert http(APP).get(f"{APP}/api/health").json() == {"status": "ok"}
+        cfg = http(APP).get(f"{APP}/api/config").json()
         assert cfg["printer_configured"] is True and cfg["warnings"] == [], cfg
-        texts = [httpx.get(f"{APP}{p}").text for p in ("/api/config", "/api/profiles", "/")]
-        texts.append(httpx.get(f"{APP}/api/profiles/values", params=preset_ids(APP)).text)
+        texts = [http(APP).get(f"{APP}{p}").text for p in ("/api/config", "/api/profiles", "/")]
+        texts.append(http(APP).get(f"{APP}/api/profiles/values", params=preset_ids(APP)).text)
         for text in texts:
             assert not [s for s in SECRETS if s in text]
         return f"version {cfg['version']}"
@@ -175,7 +191,7 @@ def main() -> int:
 
     @check("presets listed by type from the bundle")
     def _() -> str:
-        listed = httpx.get(f"{APP}/api/profiles").json()
+        listed = http(APP).get(f"{APP}/api/profiles").json()
         names = {t: [p["name"] for p in listed[t]] for t in ("printer", "filament", "print")}
         assert names == {
             "printer": ["Invented Printer 220"],
@@ -191,7 +207,7 @@ def main() -> int:
         job = wait(APP, r.json()["id"])
         assert job["state"] == "done", job
         assert job["overrides"] == OVERRIDES, job["overrides"]
-        gcode = httpx.get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30).text
+        gcode = http(APP).get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30).text
         block = config_block(gcode)
         assert {k: block.get(k) for k in OVERRIDES} == OVERRIDES, block
         assert "M104 S222" in gcode
@@ -237,7 +253,7 @@ def main() -> int:
         assert job["state"] == "done", job
         stats = job["stats"]
         assert stats["print_time_s"] and stats["filament_g"] and stats["filament_mm"], stats
-        g = httpx.get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30)
+        g = http(APP).get(f"{APP}/api/jobs/{job['id']}/gcode", timeout=30)
         assert g.status_code == 200 and g.text.count("EXCLUDE_OBJECT_DEFINE ") == 2
         state["job"] = job
         state["gcode"] = g.text
@@ -246,7 +262,7 @@ def main() -> int:
     @check("the plate shown is the plate printed (D27): mesh centres = G-code centres")
     def _() -> str:
         job = state["job"]
-        mesh = httpx.get(f"{APP}/api/jobs/{job['id']}/plate", timeout=30)
+        mesh = http(APP).get(f"{APP}/api/jobs/{job['id']}/plate", timeout=30)
         assert mesh.status_code == 200, mesh.text
         shown, printed = mesh_centres(mesh.content), gcode_centres(state["gcode"])
         assert len(shown) == len(printed) == 2, (shown, printed)
@@ -257,7 +273,7 @@ def main() -> int:
     @check("G-code preview (D28): one layer per ;LAYER_CHANGE, a fraction of the size")
     def _() -> str:
         job = state["job"]
-        r = httpx.get(f"{APP}/api/jobs/{job['id']}/preview", timeout=60)
+        r = http(APP).get(f"{APP}/api/jobs/{job['id']}/preview", timeout=60)
         assert r.status_code == 200 and r.content[:4] == b"PSGP", r.text[:200]
         sys.path.insert(0, str(ROOT / "tests"))
         from preview_codec import decode_preview
@@ -273,9 +289,9 @@ def main() -> int:
         r = submit(APP, ["cube-20mm-invented.stl", "pyramid-15mm-invented.stl"])
         job_id = r.json()["id"]
         wait_ready(APP, job_id)
-        before = mesh_centres(httpx.get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
+        before = mesh_centres(http(APP).get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
         ids = preset_ids(APP)
-        r = httpx.put(
+        r = http(APP).put(
             f"{APP}/api/jobs/{job_id}/config",
             json={**ids, "overrides": {"brim_width": "20"}},
             timeout=30,
@@ -283,8 +299,8 @@ def main() -> int:
         assert r.status_code == 202 and r.json()["state"] == "preparing", r.text
         job = wait(APP, job_id)
         assert job["state"] == "done", job
-        after = mesh_centres(httpx.get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
-        gcode = httpx.get(f"{APP}/api/jobs/{job_id}/gcode", timeout=30).text
+        after = mesh_centres(http(APP).get(f"{APP}/api/jobs/{job_id}/plate", timeout=30).content)
+        gcode = http(APP).get(f"{APP}/api/jobs/{job_id}/gcode", timeout=30).text
         assert config_block(gcode).get("brim_width") == "20"
         assert _spread(after) > _spread(before) + 30, (before, after)
         printed = gcode_centres(gcode)
@@ -295,11 +311,11 @@ def main() -> int:
     @check("a part larger than the bed is refused before slicing, with a code")
     def _() -> str:
         files = [("files", ("box-300-invented.stl", invented_box_stl(300), "application/sla"))]
-        r = httpx.post(f"{APP}/api/jobs", data=preset_ids(APP), files=files, timeout=60)
+        r = http(APP).post(f"{APP}/api/jobs", data=preset_ids(APP), files=files, timeout=60)
         assert r.status_code == 202, r.text
         job = wait_ready(APP, r.json()["id"])
         assert job["state"] == "ready" and job["plate_error"] == "model_too_tall", job
-        r = httpx.post(f"{APP}/api/jobs/{job['id']}/slice", timeout=10)
+        r = http(APP).post(f"{APP}/api/jobs/{job['id']}/slice", timeout=10)
         assert r.status_code == 409 and r.json() == {"error": "job_not_ready"}
         return str(job["plate_error"])
 
@@ -307,7 +323,7 @@ def main() -> int:
     def _() -> str:
         httpx.post(f"{MOONRAKER}/_reset")
         job = state["job"]
-        r = httpx.post(f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=60)
+        r = http(APP).post(f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=60)
         assert r.json() == {"ok": True, "print_started": False}, r.text
         (up,) = received()
         assert up["filename"] == job["gcode_name"]
@@ -318,7 +334,7 @@ def main() -> int:
     @check("Upload and print sends print=true")
     def _() -> str:
         job = state["job"]
-        r = httpx.post(f"{APP}/api/jobs/{job['id']}/send", json={"print": True}, timeout=60)
+        r = http(APP).post(f"{APP}/api/jobs/{job['id']}/send", json={"print": True}, timeout=60)
         assert r.json() == {"ok": True, "print_started": True}, r.text
         assert received()[-1]["fields"]["print"] == "true"
         return ""
@@ -334,7 +350,9 @@ def main() -> int:
         job = state["job"]
         subprocess.run([*COMPOSE, "stop", "moonraker"], check=True, capture_output=True)
         try:
-            r = httpx.post(f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=90)
+            r = http(APP).post(
+                f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=90
+            )
             assert r.status_code == 502 and r.json() == {"error": "printer_unreachable"}, r.text
         finally:
             subprocess.run([*COMPOSE, "start", "moonraker"], check=True, capture_output=True)
@@ -344,22 +362,77 @@ def main() -> int:
                 break
             except httpx.TransportError:
                 time.sleep(1)
-        r = httpx.post(f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=60)
+        r = http(APP).post(f"{APP}/api/jobs/{job['id']}/send", json={"print": False}, timeout=60)
         assert r.json()["ok"] is True, r.text
         return ""
 
     @check("no MOONRAKER_URL: warning shown, slicing works, send disabled")
     def _() -> str:
-        cfg = httpx.get(f"{NOPRINTER}/api/config").json()
+        cfg = http(NOPRINTER).get(f"{NOPRINTER}/api/config").json()
         assert cfg["printer_configured"] is False
         assert "moonraker_url_missing" in cfg["warnings"]
         assert "retention_hours_invalid" in cfg["warnings"] and cfg["retention_hours"] == 24
         assert "profile_file_not_bundle" in cfg["warnings"]  # single-file profiles (D22)
         job = wait(NOPRINTER, submit(NOPRINTER, ["cube-20mm-invented.stl"]).json()["id"])
         assert job["state"] == "done", job
-        r = httpx.post(f"{NOPRINTER}/api/jobs/{job['id']}/send", json={"print": False})
+        r = http(NOPRINTER).post(f"{NOPRINTER}/api/jobs/{job['id']}/send", json={"print": False})
         assert r.status_code == 503 and r.json() == {"error": "printer_not_configured"}
         return ", ".join(cfg["warnings"])
+
+    @check("login: every data call needs the session, wrong password refused (D52)")
+    def _() -> str:
+        anonymous = httpx.Client(timeout=10)
+        for path in ("/api/config", "/api/profiles", f"/api/jobs/{state['job']['id']}/gcode"):
+            r = anonymous.get(f"{APP}{path}")
+            assert r.status_code == 401 and r.json() == {"error": "auth_required"}, (path, r.text)
+        assert anonymous.get(f"{APP}/api/session").json() == {"state": "login"}
+        r = anonymous.post(f"{APP}/api/session", json={**LOGIN, "password": "wrong"})
+        assert r.status_code == 401 and r.json() == {"error": "login_failed"}, r.text
+        r = anonymous.post(f"{APP}/api/session", json=LOGIN)
+        cookie = r.headers["set-cookie"].lower()
+        assert "httponly" in cookie and "samesite=strict" in cookie and "secure" not in cookie
+        r = anonymous.post(f"{APP}/api/session", json=LOGIN, headers={"x-forwarded-proto": "https"})
+        assert "secure" in r.headers["set-cookie"].lower()
+        anonymous.delete(f"{APP}/api/session")
+        return ""
+
+    @check("password from a *_FILE secret works (D52)")
+    def _() -> str:
+        assert http(NOPRINTER).get(f"{NOPRINTER}/api/session").json() == {"state": "ok"}
+        return ""
+
+    @check("no credentials: blocked, only health and session answer (D52)")
+    def _() -> str:
+        blocked = httpx.Client(timeout=10)
+        state_ = blocked.get(f"{NOAUTH}/api/session").json()
+        assert state_ == {"state": "blocked", "problems": ["auth_not_configured"]}, state_
+        r = blocked.get(f"{NOAUTH}/api/config")
+        assert r.status_code == 503 and r.json() == {"error": "auth_not_configured"}
+        assert blocked.post(f"{NOAUTH}/api/session", json=LOGIN).status_code == 503
+        assert blocked.get(f"{NOAUTH}/api/health").json() == {"status": "ok"}
+        return ""
+
+    @check("cross-origin writes refused, security headers on every answer (D55)")
+    def _() -> str:
+        job = state["job"]
+        r = http(APP).post(
+            f"{APP}/api/jobs/{job['id']}/send",
+            json={"print": True},
+            headers={"sec-fetch-site": "cross-site"},
+        )
+        assert r.status_code == 403 and r.json() == {"error": "cross_origin"}, r.text
+        r = http(APP).post(
+            f"{APP}/api/jobs/{job['id']}/slice", headers={"origin": "http://evil.example"}
+        )
+        assert r.status_code == 403, r.text
+        for path in ("/", "/api/health", "/api/config", "/sw.js"):
+            headers = http(APP).get(f"{APP}{path}").headers
+            assert "default-src 'self'" in headers["content-security-policy"], path
+            assert headers["x-frame-options"] == "DENY", path
+            assert headers["x-content-type-options"] == "nosniff", path
+        worker = http(APP).get(f"{APP}/sw.js").text
+        assert 'const CACHE = "pocketslicer-dev"' not in worker  # pinned by the build (D55)
+        return ""
 
     @check("app runs hardened (non-root, read-only root, no capabilities)")
     def _() -> str:
