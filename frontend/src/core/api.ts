@@ -62,7 +62,10 @@ export interface SessionState {
  * call is repeated and nothing the user was doing is lost.
  */
 export interface AuthGate {
-  required(): Promise<void>;
+  /** Changes with every new session: a 401 to a call sent before it is only stale. */
+  generation(): number;
+  /** The session ended during a call sent under `sentUnder`; resolves once it may be sent again. */
+  required(sentUnder: number): Promise<void>;
 }
 
 export interface Api {
@@ -111,9 +114,10 @@ async function withSession<T>(
   send: () => Promise<Result<T>>,
 ): Promise<Result<T>> {
   for (;;) {
+    const sentUnder = gate?.generation() ?? 0;
     const result = await send();
     if (result.ok || result.error !== "auth_required" || !gate) return result;
-    await gate.required();
+    await gate.required(sentUnder);
   }
 }
 

@@ -62,6 +62,7 @@ describe("session", () => {
     });
     await flush();
     expect(session.view.value).toBe("login");
+    expect(session.expired.value).toBe(true);
     expect(session.started.value).toBe(true); // the app stays mounted below
     expect(done).toBe(false);
     await session.login("u", "p");
@@ -145,6 +146,7 @@ describe("session", () => {
     await session.check();
     await session.logout();
     expect(session.view.value).toBe("login");
+    expect(session.expired.value).toBe(false); // a deliberate logout is not "session ended"
     expect(calls).toContain("DELETE api/session");
   });
 

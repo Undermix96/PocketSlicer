@@ -409,7 +409,9 @@ def _files(tmp_path: Path, user: bytes, password: bytes) -> dict[str, str]:
 def test_secret_files_written_by_windows_tools_work(tmp_path: Path) -> None:
     # PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM; the owner works on Windows.
     s = load_settings(
-        _files(tmp_path, b"\xef\xbb\xbfinvented-user\r\n", b"\xef\xbb\xbfinvented-password-1234\r\n")
+        _files(
+            tmp_path, b"\xef\xbb\xbfinvented-user\r\n", b"\xef\xbb\xbfinvented-password-1234\r\n"
+        )
     )
     assert s.auth_username == "invented-user", s.warnings
     assert s.auth_password == "invented-password-1234", s.warnings

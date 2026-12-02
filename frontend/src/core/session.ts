@@ -20,9 +20,12 @@ export class SessionController implements AuthGate {
   readonly busy = signal(false);
   /** true once the app has been shown: later logins keep it mounted below the login screen */
   readonly started = signal(false);
+  /** true while the login is open because the session ended (not after a deliberate logout) */
+  readonly expired = signal(false);
 
   private api: Api | null = null;
   private waiting: (() => void)[] = [];
+  private session = 0;
 
   attach(api: Api): void {
     this.api = api;
@@ -63,13 +66,22 @@ export class SessionController implements AuthGate {
     if (!this.api) return;
     await this.api.logout();
     this.error.value = null;
+    this.expired.value = false;
     this.view.value = "login";
   }
 
+  generation(): number {
+    return this.session;
+  }
+
   /** AuthGate: the session ended during a call. */
-  required(): Promise<void> {
+  required(sentUnder: number): Promise<void> {
+    // Sent before the current session began (a slow call answered after a new login): send
+    // it again at once instead of reopening the login.
+    if (sentUnder !== this.session && this.view.value === "ok") return Promise.resolve();
     if (this.view.value === "ok") {
       this.error.value = { error: "auth_required" };
+      this.expired.value = true;
       this.view.value = "login";
     }
     return new Promise((resolve) => this.waiting.push(resolve));
@@ -79,7 +91,9 @@ export class SessionController implements AuthGate {
     this.problems.value = problems;
     this.view.value = state;
     if (state !== "ok") return;
+    this.session += 1;
     this.error.value = null;
+    this.expired.value = false;
     this.started.value = true;
     const waiting = this.waiting;
     this.waiting = [];

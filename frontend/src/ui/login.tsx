@@ -37,7 +37,7 @@ export function Login({ session, overlay }: { session: SessionController; overla
       <form class="login-card" onSubmit={submit} noValidate>
         <p class="brand">{t("app_name")}</p>
         <h1 id="login-title">{t("login_title")}</h1>
-        {overlay && <p class="muted">{t("login_again")}</p>}
+        {overlay && session.expired.value && <p class="muted">{t("login_again")}</p>}
         {unencrypted() && (
           <div class="card warn" role="note" data-testid="http-warning">
             <Icon name="warning" />
