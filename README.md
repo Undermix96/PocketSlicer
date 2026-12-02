@@ -1,6 +1,6 @@
 # PocketSlicer
 
-> **Work in progress.** Early prototype: presets, common settings, a 3D view of the plate, a per-layer G-code view and sending to Moonraker work; no login yet.
+> **Work in progress.** Presets, quick settings and every PrusaSlicer setting, a 3D view of the plate, a per-layer G-code view and sending to Moonraker work, in a mobile-first dark UI that can be installed as an app; no login yet.
 
 A self-hosted, mobile-first web slicer. Upload STL/3MF files from your phone, pick printer, filament and print presets, change the common settings if needed, slice, and send the G-code to a Klipper printer via Moonraker. Under the hood it runs the console (CLI) build of the PrusaSlicer engine in Docker. There is no remote desktop and no cloud.
 
@@ -20,8 +20,8 @@ PocketSlicer is an independent project. It is **not affiliated with or endorsed 
 | P2 Prototype 1 | Done: profile, upload, slice, Upload / Upload and print to Moonraker, verified on a real printer |
 | P3 Release pipeline | Done: manual CI, multi-arch images on GHCR, first release `2026.11.30-b1` |
 | P4 Prototype 2 | Done: separate printer, filament and print presets from a PrusaSlicer config bundle; the common settings can be changed per slice; verified on a real printer |
-| P5 Prototype 3 | The app arranges the plate and shows it in 3D before slicing; a light per-layer G-code view after slicing (owner check on a phone pending) |
-| P6 | Polished PWA |
+| P5 Prototype 3 | Done: the app arranges the plate and shows it in 3D before slicing; a light per-layer G-code view after slicing |
+| P6 Prototype 4 | Built, owner check pending: new web app (quick settings, a full settings page with Simple and Advanced modes, preview and send, dark theme, English and Italian, installable PWA). Login comes later (D42) |
 
 Detailed progress is tracked outside the repo. Decisions are in [`DECISIONS.md`](DECISIONS.md).
 
@@ -51,7 +51,10 @@ without it you can still slice and download G-code).
    docker compose up -d
    ```
 
-5. Open `http://<server>:8080` from your phone or computer on the same network.
+5. Open `http://<server>:8080` from your phone or computer on the same network. Over plain HTTP it is
+   a normal web page. To install it as an app (PWA) on a phone, open it over **HTTPS**, for example
+   behind a reverse proxy; browsers allow installing and the service worker only there (D45). A
+   subpath such as `https://example.lan/slicer/` works too. Do not expose it to the internet (D10).
 
 Images: `ghcr.io/undermix96/pocketslicer` (tags `YYYY.MM.DD-b<n>` and `latest`, amd64 and arm64).
 Each [release](https://github.com/Undermix96/PocketSlicer/releases) lists its image digests and
