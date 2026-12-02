@@ -1,5 +1,5 @@
 // One setting: name, state (changed, greyed out and why, invalid) and its control.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { setting } from "../core/catalog.ts";
 import { configOf, fieldText, isChanged } from "../core/editor.ts";
 import { disabledReason } from "../core/rules.ts";
@@ -42,7 +42,15 @@ interface TextProps {
 function TextControl(props: TextProps) {
   const { value, multiline, numeric, onCommit } = props;
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  // Follows the value when it changes from outside (a confirmation, a reset), never on mount:
+  // an effect that runs late must not put the old value back over what was just typed.
+  const seen = useRef(value);
+  useEffect(() => {
+    if (seen.current !== value) {
+      seen.current = value;
+      setText(value);
+    }
+  }, [value]);
   const common = {
     id: props.id,
     value: text,

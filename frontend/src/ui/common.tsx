@@ -199,7 +199,7 @@ export function JobProblem() {
     key = `request ${error.code} ${error.parameter ?? ""}`;
     title = error.parameter ? t("setting_refused") : t("request_failed_title");
     text = code("error", error.code, error.parameter);
-  } else if (job?.state === "error") {
+  } else if (job?.state === "error" && !status.stale) {
     key = `slice ${job.id} ${status.revision} ${job.error}`;
     title = t(job.error === "model_invalid" ? "model_failed_title" : "slice_failed_title");
     text = code("error", job.error ?? "unknown_error");

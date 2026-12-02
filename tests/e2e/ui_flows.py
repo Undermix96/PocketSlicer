@@ -301,8 +301,8 @@ def refused_slice(browser: Browser, size: str) -> None:
     quick(page, "layer_height")
     set_value(page, "layer_height", "0.2")
     page.locator(".quick-panel .panel-head button").click()
+    expect(page.locator(".card.error")).to_have_count(0, timeout=SLOW)
     expect(page.get_by_test_id("slice")).to_be_enabled(timeout=SLOW)
-    expect(page.locator(".card.error")).to_have_count(0)
     run.close()
 
 
