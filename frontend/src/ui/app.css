@@ -271,7 +271,9 @@
 /* --- Setting rows --- */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(200px, auto) minmax(0, 0.7fr);
+  /* One fixed column for every control, so the fields of all rows start at the same x. */
+  --control-col: 240px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) var(--control-col) minmax(0, 0.7fr);
   align-items: center;
   gap: var(--gap);
   min-height: 52px;
@@ -279,7 +281,8 @@
   border-top: 1px solid var(--line);
 }
 .row.compact {
-  grid-template-columns: minmax(0, 1fr) auto;
+  --control-col: 168px;
+  grid-template-columns: minmax(0, 1fr) var(--control-col);
   min-height: 48px;
   padding: 4px 0;
   border-top: 0;
@@ -303,16 +306,13 @@
 .row-control {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
 }
-.row:not(.compact) .row-control {
-  justify-content: flex-start;
-}
 .row-control .control:not(.number, textarea, select) {
-  width: 200px;
+  width: 100%;
 }
 .unit {
   min-width: 34px;
@@ -651,10 +651,15 @@ dd {
 }
 @media (max-width: 1279.98px) {
   .row:not(.compact) {
-    grid-template-columns: minmax(0, 1.3fr) minmax(200px, auto) minmax(0, 0.7fr);
+    --control-col: 200px;
+    grid-template-columns: minmax(0, 1fr) var(--control-col);
   }
-  .row:not(.compact) .row-key {
+  .row:not(.compact) .row-key,
+  .row:not(.compact) .row-preset {
     display: none;
+  }
+  .row:not(.compact) .preset-inline {
+    display: inline;
   }
   .row.wide {
     grid-template-columns: minmax(0, 1fr);
@@ -799,11 +804,14 @@ dd {
   .settings .settings-list {
     padding: var(--gap-s) 12px;
   }
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .row,
+  .row:not(.compact) {
+    --control-col: 156px;
+    grid-template-columns: minmax(0, 1fr) var(--control-col);
     padding: 6px 12px;
   }
   .row.compact {
+    --control-col: 156px;
     padding: 4px 0;
   }
   .row .row-key,
@@ -813,24 +821,15 @@ dd {
   .row .preset-inline {
     display: inline;
   }
-  .row .row-control {
-    max-width: 55vw;
-    justify-content: flex-end;
-  }
-  .row:not(.compact) .row-control {
-    justify-content: flex-end;
-  }
-  .row.wide .row-control {
-    max-width: none;
+  .row.wide,
+  .row.wide:not(.compact) {
+    grid-template-columns: minmax(0, 1fr);
   }
   .control.number {
     width: 84px;
   }
   .row-control .control:not(.number, textarea, select) {
     width: 100%;
-  }
-  select.control {
-    max-width: 180px;
   }
   .bottom-bar {
     flex: none;

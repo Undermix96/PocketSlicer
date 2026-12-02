@@ -80,6 +80,22 @@ SMALL_TARGETS = """() => {
 
 OVERFLOW = "() => document.documentElement.scrollWidth - window.innerWidth"
 
+# The settings list is a table in disguise: the labels start at one x and the fields at another,
+# on every row (P6 owner test, 2026-12-02: the fields were ragged).
+ROW_ALIGNMENT = """() => {
+  const rows = [...document.querySelectorAll('.settings-list .row:not(.wide)')]
+    .filter((r) => r.offsetParent !== null);
+  const spread = (xs) => (xs.length ? Math.max(...xs) - Math.min(...xs) : 0);
+  const first = (r) => r.querySelector('.row-control').firstElementChild;
+  return {
+    rows: rows.length,
+    labels: spread(rows.map((r) => r.querySelector('.row-name').getBoundingClientRect().left)),
+    fields: spread(rows.map((r) => first(r).getBoundingClientRect().left)),
+    columns: spread(rows.map((r) => r.querySelector('.row-control').getBoundingClientRect().left)),
+    right: spread(rows.map((r) => r.querySelector('.row-control').getBoundingClientRect().right)),
+  };
+}"""
+
 failures: list[str] = []
 passed: list[str] = []
 
@@ -108,6 +124,10 @@ def audit(page: Page, label: str, phone: bool) -> None:
     ]
     assert not bad, f"{label}: axe {bad}"
     assert page.evaluate(OVERFLOW) <= 0, f"{label}: sideways scroll"
+    align = page.evaluate(ROW_ALIGNMENT)
+    assert max(align["labels"], align["fields"], align["columns"], align["right"]) <= 1, (
+        f"{label}: settings rows are not aligned {align}"
+    )
     if phone:
         small = page.evaluate(SMALL_TARGETS)
         assert not small, f"{label}: targets under 44 px {small[:8]}"
@@ -339,9 +359,10 @@ def small_screens(browser: Browser, size: str) -> None:
         # The label column must not run into the next one.
         clipped = page.evaluate(
             "() => [...document.querySelectorAll('.row-name')].filter((n) => "
-            "n.scrollWidth > n.clientWidth + 1).length"
+            "n.scrollWidth > n.clientWidth + 1).map((n) => n.parentElement.dataset.setting + ' ' "
+            "+ n.scrollWidth + '>' + n.clientWidth)"
         )
-        assert clipped == 0, f"{clipped} labels clipped"
+        assert not clipped, f"labels clipped: {clipped}"
     run.close()
 
 
