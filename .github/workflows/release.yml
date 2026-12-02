@@ -257,7 +257,7 @@ jobs:
           app_digest="$(grep -m1 '^Digest:' manifest.txt | awk '{print $2}')"
           engine_digest="$(docker buildx imagetools inspect "${ENGINE_REPO}:${HASH}" | grep -m1 '^Digest:' | awk '{print $2}')"
           {
-            echo "> **No login (D10): run PocketSlicer only on your LAN or behind a VPN. Never expose it to the internet.**"
+            echo "> **Single-user login (D52), no security audit yet (D54): run PocketSlicer only on your LAN or behind a VPN, preferably over HTTPS through a reverse proxy. Never expose it to the internet.**"
             echo
             echo "## Images"
             echo

@@ -244,8 +244,11 @@ def session_expiry(browser: Browser) -> None:
         set_value(page, "fill_density", "33%")
     assert put.value.status == 202, put.value.status
     page.locator(".quick-panel .panel-head button").click()
+    # Wait for the re-arranged plate first: once the cookie is gone the job poll waits for the
+    # login too, so the button would stay disabled behind it.
+    expect(page.get_by_test_id("slice")).to_be_enabled(timeout=SLOW)
     run.context.clear_cookies()  # the server forgets nothing; the browser loses the cookie
-    run.slice_button_click()
+    page.get_by_test_id("slice").click()
     expect(page.get_by_test_id("login")).to_be_visible()
     expect(page.get_by_test_id("http-warning")).to_be_visible()
     run.audit("login-again")
