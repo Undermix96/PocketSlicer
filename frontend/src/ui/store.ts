@@ -112,7 +112,16 @@ export class Store {
         if (depth > 0) history.go(-depth);
         else history.replaceState(null, "", location.pathname + location.search);
       } else {
-        history.pushState({ pocketslicer: depth + 1 }, "", `#${screen}`);
+        let level = depth;
+        if (level === 0 && location.hash !== "") {
+          // The page was opened on a link to #preview or #settings: put the plate under it, so
+          // that "back to the plate" has a plate to land on.
+          const here = location.hash;
+          history.replaceState(null, "", location.pathname + location.search);
+          history.pushState({ pocketslicer: 1 }, "", here);
+          level = 1;
+        }
+        history.pushState({ pocketslicer: level + 1 }, "", `#${screen}`);
       }
     }
   }

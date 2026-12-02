@@ -65,6 +65,14 @@ describe("navigation history", () => {
     expect(store.screen.value).toBe("prepare");
   });
 
+  test("page opened on a #preview link: settings, then back to the plate lands on the plate", () => {
+    browser.history.replaceState(null, "", "#preview");
+    store.go("settings");
+    expect(browser.at()).toBe("#settings");
+    store.go("prepare");
+    expect(browser.at()).toBe("");
+  });
+
   test("settings opened directly from a link: no entry to go back to", () => {
     browser.history.replaceState(null, "", "#settings");
     store.go("prepare");

@@ -79,12 +79,17 @@ class FrontendFiles(StaticFiles):
         return response
 
 
-def error(status: int, code: str, parameter: str | None = None) -> JSONResponse:
+def error(
+    status: int, code: str, parameter: str | None = None, *, no_store: bool = False
+) -> JSONResponse:
     content = {"error": code}
     if parameter is not None:
         # The parameter key (not display text) so the UI can point at the field (D18).
         content["parameter"] = parameter
-    return JSONResponse(status_code=status, content=content)
+    response = JSONResponse(status_code=status, content=content)
+    if no_store:  # answers that do not pass through the middleware's header step
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def selected_presets(scan: ProfileScan, ids: dict[PresetType, str]) -> list[Preset] | None:
@@ -196,9 +201,9 @@ def create_app(
         if request.method == "POST" and request.url.path == "/api/jobs":
             length = request.headers.get("content-length")
             if length is None or not length.isdigit():
-                return error(411, "invalid_request")
+                return error(411, "invalid_request", no_store=True)
             if int(length) > upload_limit + _MULTIPART_SLACK:
-                return error(413, "upload_too_large")
+                return error(413, "upload_too_large", no_store=True)
         try:
             response = await call_next(request)
             if request.url.path.startswith("/api/"):
@@ -208,7 +213,7 @@ def create_app(
         except Exception as exc:
             # Only the type: messages may contain user file names (logs hold no personal data).
             log.error("unhandled error: %s", type(exc).__name__)
-            return error(500, "internal_error")
+            return error(500, "internal_error", no_store=True)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, __: RequestValidationError) -> JSONResponse:
