@@ -23,7 +23,7 @@
 # UTF-8 locale CMake cannot unpack the Boost archive ("Pathname cannot be converted from UTF-8").
 # build-step keeps the full log of each long step and prints its errors on failure.
 # ---------------------------------------------------------------------------------------------
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS base
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV LANG=C.UTF-8
 COPY --chmod=0755 build-step.sh /usr/local/bin/build-step
@@ -198,7 +198,7 @@ COPY --from=source-pack /out/ /
 # runtime: the engine image (default target). Non-root user; works with a read-only root
 # filesystem when the caller passes --datadir on a writable path (see engine/README.md).
 # ---------------------------------------------------------------------------------------------
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 ARG PRUSASLICER_TAG=version_2.9.7
 ARG PRUSASLICER_COMMIT=450d70dd81c9b8990bc6bc8e690e31f82ddceb11
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
